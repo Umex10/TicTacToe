@@ -1,0 +1,11 @@
+module at.fhj.msd {
+    requires javafx.controls;
+    requires javafx.fxml;
+    requires javafx.graphics;
+    requires javafx.media;
+    requires javafx.web;
+
+    opens at.fhj.msd to javafx.fxml;
+
+    exports at.fhj.msd;
+}
