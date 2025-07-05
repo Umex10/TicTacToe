@@ -1,6 +1,13 @@
-#btnSignIn{
-    -fx-background-color: black;
-    -fx-text-fill: white;
-    -fx-background-radius: 10;
-    -fx-border-radius: 50px;
+#btnSignIn {
+  -fx-background-color: black;
+  -fx-text-fill: white;
+  -fx-background-radius: 10;
+  -fx-border-radius: 50px;
+}
+
+#btnSignUp {
+  -fx-background-color: black;
+  -fx-text-fill: white;
+  -fx-background-radius: 10;
+  -fx-border-radius: 50px;
 }
