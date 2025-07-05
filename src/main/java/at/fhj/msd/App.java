@@ -8,7 +8,7 @@ import javafx.scene.effect.FloatMap;
 import javafx.stage.Stage;
 
 /**
- * Hello world!
+ *  @author Umejr Dzinovic
  */
 public class App extends Application {
     public static void main(String[] args) {
@@ -21,6 +21,7 @@ public class App extends Application {
         Parent root = loader.load();
         
         Scene scene = new Scene(root);
+        scene.getStylesheets().add(getClass().getResource("/styles/style.css").toExternalForm());
         stage.setTitle("TicTacToe");
         stage.setScene(scene);
         stage.show();
