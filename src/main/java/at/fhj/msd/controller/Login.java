@@ -4,6 +4,9 @@ import java.io.IOException;
 import java.net.URL;
 import java.util.ResourceBundle;
 
+import at.fhj.msd.LoginObject;
+import at.fhj.msd.SignUpObject;
+import at.fhj.msd.client.Client;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -20,6 +23,12 @@ import javafx.scene.layout.AnchorPane;
 import javafx.stage.Stage;
 
 public class Login implements Initializable {
+
+    private Client client;
+
+    public void setClient(Client client) {
+        this.client = client;
+    }
 
     private AnchorPane anchor;
     private Parent root;
@@ -42,9 +51,12 @@ public class Login implements Initializable {
 
     public void switchToSignUp(MouseEvent event) throws IOException {
 
-
-        root = FXMLLoader.load(getClass().getResource("/layouts/signUp.fxml"));
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/layouts/signUp.fxml"));
+        root = loader.load();
         Platform.runLater(() -> root.requestFocus());
+
+        SignUp controllerSignUp = loader.getController();
+        controllerSignUp.setClient(this.client);
         stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
         scene = new Scene(root);
         scene.getStylesheets().add(getClass().getResource("/styles/style.css").toExternalForm());
@@ -53,12 +65,20 @@ public class Login implements Initializable {
 
     }
 
-    public void switchToLogin(ActionEvent event) throws IOException {
-        root = FXMLLoader.load(getClass().getResource("/layouts/login.fxml"));
-        stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-        scene = new Scene(root);
-        stage.setScene(scene);
-        stage.show();
+     public void sendDetails(ActionEvent event) throws Exception {
+
+        String email = txtEmail.getText();
+        String key = txtKey.getText();
+       
+
+        if (email.isEmpty() || key.isEmpty()) {
+            return;
+        }
+
+        LoginObject loginObject = new LoginObject(email, key);
+
+        client.ask(loginObject);
+
     }
 
 }
