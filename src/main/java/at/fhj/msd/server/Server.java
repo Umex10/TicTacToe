@@ -1,12 +1,31 @@
 package at.fhj.msd.server;
 
 import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
+import java.io.FileReader;
+import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.lang.reflect.Type;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.IllegalFormatFlagsException;
+import java.util.List;
+
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
 
 import at.fhj.msd.LoginObject;
 import at.fhj.msd.SignUpObject;
@@ -16,6 +35,7 @@ public class Server {
 
     private int pt;
     private int count;
+    List<SignUpObject> signUpObjects;
 
     public Server(int pt) {
         if (pt < 1024 || pt > 65535) {
@@ -24,6 +44,7 @@ public class Server {
 
         this.pt = pt;
         this.count = 0;
+        this.signUpObjects = new ArrayList<>();
 
     }
 
@@ -58,11 +79,11 @@ public class Server {
 
                 if (obj instanceof LoginObject) {
                     LoginObject loginObject = (LoginObject) obj;
-                    handleLogin(socket, loginObject);
+                    handleLogin(oos, ois, loginObject);
                 }
                 if (obj instanceof SignUpObject) {
                     SignUpObject signUpObject = (SignUpObject) obj;
-                    handleSignUp(socket, signUpObject);
+                    handleSignUp(oos, ois, signUpObject);
                 }
 
             }
@@ -77,12 +98,123 @@ public class Server {
 
     }
 
-    public void handleLogin(Socket socket, LoginObject loginObject) {
-        System.out.println("Recieved Login Data!");
+    public void handleLogin(ObjectOutputStream oos, ObjectInputStream ois, LoginObject loginObject) {
+
+        Gson gs = new Gson();
+        HashMap<String, String> map = new HashMap<>();
+        map.put(loginObject.getEmail(), loginObject.getKey());
+        String json = gs.toJson(loginObject);
+
     }
 
-    public void handleSignUp(Socket socket, SignUpObject signUpObject) {
-        System.out.println("Recieved SignUp-object");
+    public void handleSignUp(ObjectOutputStream oos, ObjectInputStream ois, SignUpObject signUpObject) {
+
+        System.out.println("handling handleSignUP...");
+        if (checkForAccount(signUpObject)) {
+            System.out.println("You already have an account!");
+            writeToClient(oos);
+            return;
+        }
+
+        System.out.println("Adding new account to list");
+        this.signUpObjects.add(signUpObject);
+
+        String json = returnJsonString(this.signUpObjects);
+
+        write(json);
+
     }
+
+    public void write(String content) {
+
+        try {
+            System.out.println("writing new account to file");
+            Files.writeString(Paths.get("data/data.json"), content);
+
+        } catch (IOException e) {
+            System.out.println("Error while writing into file");
+            e.printStackTrace();
+        }
+
+    }
+
+     public void writeToClient(ObjectOutputStream oos) {
+        try {
+            System.out.println("Sending boolean");
+            oos.writeObject(true);
+            oos.flush();
+
+        } catch (IOException e) {
+            System.out.println("Error while sending data to client");
+            e.printStackTrace();
+        }
+
+    }
+
+    public boolean checkForAccount(SignUpObject signUpObject) {
+
+        boolean status = false;
+
+        getCurentList();
+
+        System.out.println("Checking if new list is empty");
+
+        if (this.signUpObjects.isEmpty()) {
+            System.out.println("new list is empty");
+            return status;
+        }
+
+        for (SignUpObject item : this.signUpObjects) {
+            System.out.println("checking if current item is equal to new created object");
+            if (item.equals(signUpObject)) {
+                status = true;
+                System.out.println("status" + status);
+                return status;
+            }
+
+        }
+        return status;
+
+    }
+
+    public void getCurentList() {
+        Gson gs = new Gson();
+
+        try {
+            File file2 = new File("data/data.json");
+            System.out.println(file2.getAbsolutePath());
+            String content = Files.readString(Paths.get("data/data.json"));
+
+            System.out.println("Checkig if content is ''");
+            if (content.equals("")) {
+                System.out.println("content is " + content);
+                return;
+            }
+
+            System.out.println("content is not zero. handling Typesafety");
+
+            Type foundListType = new TypeToken<ArrayList<SignUpObject>>() {
+            }.getType();
+
+            List<SignUpObject> newList = gs.fromJson(content, foundListType);
+            this.signUpObjects = newList;
+
+            System.out.println("Initialized new list: " + this.signUpObjects);
+
+        } catch (IOException e) {
+
+            System.out.println("Error while reading file");
+            e.printStackTrace();
+
+        }
+    }
+
+    public String returnJsonString(List<SignUpObject> signUpObject) {
+        Gson gs = new Gson();
+        String json = gs.toJson(this.signUpObjects);
+        return json;
+    }
+
+   
 
 }

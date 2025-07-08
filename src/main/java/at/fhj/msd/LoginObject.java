@@ -16,4 +16,12 @@ public class LoginObject implements Serializable {
 
     }
 
+    public String getEmail() {
+        return this.email;
+    }
+
+    public String getKey() {
+        return this.key;
+    }
+
 }

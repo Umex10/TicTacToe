@@ -28,7 +28,7 @@ public class Client {
 
         this.socket = new Socket(this.host, this.pt);
         this.oos = new ObjectOutputStream(socket.getOutputStream());
-        this.oos.flush(); 
+        this.oos.flush();
         this.ois = new ObjectInputStream(socket.getInputStream());
 
     }
@@ -40,10 +40,27 @@ public class Client {
             oos.flush();
 
         } catch (IOException e) {
-            System.out.println("Error occured on Client site!");
+            System.out.println("Error while sending object to server");
             e.printStackTrace();
         }
 
+    }
+
+    public Boolean getStatus() {
+        try {
+
+            Boolean status = (Boolean) ois.readObject();
+            return status;
+
+        } catch (IOException e) {
+            System.out.println("Error while recieving status information from server");
+            e.printStackTrace();
+            return null;
+        } catch (ClassNotFoundException e) {
+            System.out.println("The class was not found while casting the sended object from the server");
+            e.printStackTrace();
+            return null;
+        }
     }
 
     @Override

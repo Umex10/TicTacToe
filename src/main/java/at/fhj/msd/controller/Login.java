@@ -2,6 +2,8 @@ package at.fhj.msd.controller;
 
 import java.io.IOException;
 import java.net.URL;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ResourceBundle;
 
 import at.fhj.msd.LoginObject;
@@ -65,19 +67,44 @@ public class Login implements Initializable {
 
     }
 
-     public void sendDetails(ActionEvent event) throws Exception {
+    public void sendDetails(ActionEvent event) throws Exception {
 
         String email = txtEmail.getText();
         String key = txtKey.getText();
-       
 
         if (email.isEmpty() || key.isEmpty()) {
             return;
         }
 
-        LoginObject loginObject = new LoginObject(email, key);
+        String hashKey = hashOfKey(key);
+
+        LoginObject loginObject = new LoginObject(email, hashKey);
 
         client.ask(loginObject);
+
+    }
+
+    public String hashOfKey(String key) {
+
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] messageDigest = md.digest(key.getBytes());
+            byte[] hashBytes = md.digest(messageDigest);
+
+            StringBuilder hexString = new StringBuilder();
+            for (byte b : hashBytes) {
+                String hex = Integer.toHexString(0xff & b);
+                if (hex.length() == 1) hexString.append('0');
+                hexString.append(hex);
+            }
+
+            return hexString.toString();
+
+        } catch (NoSuchAlgorithmException e) {
+            System.out.println("Error in setting hash algorithm");
+            e.printStackTrace();
+            return null;
+        }
 
     }
 
