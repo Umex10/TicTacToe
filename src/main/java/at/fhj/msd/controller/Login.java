@@ -7,9 +7,10 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ResourceBundle;
 
 import at.fhj.msd.LoginObject;
-import at.fhj.msd.SignUpObject;
 import at.fhj.msd.client.Client;
 import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -17,6 +18,8 @@ import javafx.fxml.Initializable;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
@@ -49,6 +52,23 @@ public class Login implements Initializable {
     @Override
     public void initialize(URL location, ResourceBundle resources) {
 
+        btnSignIn.setDisable(true);
+
+        ChangeListener<String> listener = new ChangeListener<String>() {
+
+            @Override
+            public void changed(ObservableValue<? extends String> observable, String oldValue, String newValue) {
+                if (checkFields()) {
+                    btnSignIn.setDisable(false);
+                } else {
+                    btnSignIn.setDisable(true);
+                }
+            }
+
+        };
+
+        txtEmail.textProperty().addListener(listener);
+        txtKey.textProperty().addListener(listener);
     }
 
     public void switchToSignUp(MouseEvent event) throws IOException {
@@ -72,15 +92,27 @@ public class Login implements Initializable {
         String email = txtEmail.getText();
         String key = txtKey.getText();
 
-        if (email.isEmpty() || key.isEmpty()) {
-            return;
-        }
-
         String hashKey = hashOfKey(key);
 
         LoginObject loginObject = new LoginObject(email, hashKey);
 
         client.ask(loginObject);
+        boolean status = client.getStatus();
+
+        if (status) {
+            Alert alert = new Alert(AlertType.INFORMATION);
+            alert.setTitle("Login successful!");
+            alert.setHeaderText("Welcome back!");
+            alert.setContentText("You have successfully logged in.\nLet's play Tic Tac Toe!");
+            alert.showAndWait();
+        } else {
+            Alert alert = new Alert(AlertType.ERROR);
+            alert.setTitle("Login failed");
+            alert.setHeaderText("Account not found");
+            alert.setContentText("We couldn't find an account with the provided email and password.\n" +
+                    "Please check your credentials, try another account, or create a new one.");
+            alert.showAndWait();
+        }
 
     }
 
@@ -94,7 +126,8 @@ public class Login implements Initializable {
             StringBuilder hexString = new StringBuilder();
             for (byte b : hashBytes) {
                 String hex = Integer.toHexString(0xff & b);
-                if (hex.length() == 1) hexString.append('0');
+                if (hex.length() == 1)
+                    hexString.append('0');
                 hexString.append(hex);
             }
 
@@ -105,6 +138,19 @@ public class Login implements Initializable {
             e.printStackTrace();
             return null;
         }
+
+    }
+
+    public boolean checkFields() {
+
+        String email = txtEmail.getText();
+        String key = txtKey.getText();
+
+        if (!email.isEmpty() && !key.isEmpty()) {
+            return true;
+        }
+
+        return false;
 
     }
 

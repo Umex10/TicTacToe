@@ -100,19 +100,30 @@ public class Server {
 
     public void handleLogin(ObjectOutputStream oos, ObjectInputStream ois, LoginObject loginObject) {
 
-        Gson gs = new Gson();
-        HashMap<String, String> map = new HashMap<>();
-        map.put(loginObject.getEmail(), loginObject.getKey());
-        String json = gs.toJson(loginObject);
+        System.out.println("handling login...");
+
+        String email = loginObject.getEmail();
+        if (checkForAccount(email)) {
+            System.out.println("You already have an account!");
+            writeToClient(oos, true);
+            return;
+        } 
+
+        System.out.println("The login account was not found unfortunately");
+        writeToClient(oos, false);
+
+      
 
     }
 
     public void handleSignUp(ObjectOutputStream oos, ObjectInputStream ois, SignUpObject signUpObject) {
 
         System.out.println("handling handleSignUP...");
-        if (checkForAccount(signUpObject)) {
+
+        String email = signUpObject.getEmail();
+        if (checkForAccount(email)) {
             System.out.println("You already have an account!");
-            writeToClient(oos);
+            writeToClient(oos, true);
             return;
         }
 
@@ -138,10 +149,10 @@ public class Server {
 
     }
 
-     public void writeToClient(ObjectOutputStream oos) {
+     public void writeToClient(ObjectOutputStream oos, boolean status) {
         try {
             System.out.println("Sending boolean");
-            oos.writeObject(true);
+            oos.writeObject(status);
             oos.flush();
 
         } catch (IOException e) {
@@ -151,7 +162,7 @@ public class Server {
 
     }
 
-    public boolean checkForAccount(SignUpObject signUpObject) {
+    public boolean checkForAccount(String email) {
 
         boolean status = false;
 
@@ -166,7 +177,7 @@ public class Server {
 
         for (SignUpObject item : this.signUpObjects) {
             System.out.println("checking if current item is equal to new created object");
-            if (item.equals(signUpObject)) {
+            if (item.getEmail().equals(email)) {
                 status = true;
                 System.out.println("status" + status);
                 return status;
