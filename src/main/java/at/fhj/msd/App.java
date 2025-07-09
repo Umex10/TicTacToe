@@ -45,7 +45,7 @@ public class App extends Application {
         }).start();
 
         Scene scene = new Scene(root);
-        scene.getStylesheets().add(getClass().getResource("/styles/style.css").toExternalForm());
+        scene.getStylesheets().add(getClass().getResource("/styles/login.css").toExternalForm());
         stage.setTitle("TicTacToe");
         stage.setScene(scene);
         stage.show();

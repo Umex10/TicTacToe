@@ -1,0 +1,85 @@
+.root {
+    -fx-background-color: linear-gradient(to bottom right, #f0f4f8, #d9e2ec);
+    -fx-font-family: "Segoe UI", sans-serif;
+}
+
+/* Headline: Create an account */
+.label {
+    -fx-text-fill: #102a43;
+}
+
+.label[alignment="CENTER"] {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #243b53;
+}
+
+/* Subheadline: Please enter details */
+.label[layoutY="40.0"] {
+    -fx-font-size: 12px;
+    -fx-text-fill: #486581;
+}
+
+/* Feldbeschriftungen: Name, Email, Key, Confirm Key */
+.label[layoutY="108.0"],
+.label[layoutY="180.0"],
+.label[layoutY="253.0"],
+.label[layoutY="324.0"] {
+    -fx-font-size: 11px;
+    -fx-text-fill: #829ab1;
+}
+
+/* Textfelder */
+.text-field {
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
+    -fx-padding: 6 12;
+    -fx-font-size: 14px;
+    -fx-border-color: transparent;
+    -fx-background-color: white;
+    -fx-text-fill: #334e68;
+    -fx-effect: dropshadow(two-pass-box, rgba(0,0,0,0.05), 2, 0, 0, 1);
+}
+
+.text-field:focused {
+    -fx-border-color: #2f80ed;
+    -fx-border-width: 1.2;
+}
+
+/* Fehlerlabels */
+.label[textFill="RED"] {
+    -fx-text-fill: #d64545;
+    -fx-font-size: 11px;
+}
+
+/* Sign Up Button */
+#btnSignUp {
+    -fx-background-color: #2f80ed;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 10;
+    -fx-font-size: 14px;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(two-pass-box, rgba(0,0,0,0.15), 4, 0, 0, 3);
+}
+
+#btnSignUp:hover {
+    -fx-background-color: #1366d6;
+}
+
+/* Bottom Text: Already have an account? */
+.label[alignment="CENTER_RIGHT"] {
+    -fx-text-fill: #486581;
+    -fx-font-size: 12px;
+}
+
+/* Link: Sign In */
+#lblSignUp {
+    -fx-text-fill: #2f80ed;
+    -fx-font-size: 12px;
+    -fx-cursor: hand;
+}
+
+#lblSignUp:hover {
+    -fx-text-fill: #1366d6;
+}

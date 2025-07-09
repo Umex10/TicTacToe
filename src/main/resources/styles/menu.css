@@ -1,0 +1,47 @@
+.root {
+    -fx-background-color: linear-gradient(to bottom right, #f0f4f8, #d9e2ec);
+    -fx-font-family: "Segoe UI", sans-serif;
+}
+
+/* Überschrift: Welcome to TicTacToe! */
+.label {
+    -fx-text-fill: #102a43;
+}
+
+.label:first-of-type {
+    -fx-font-size: 42px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #243b53;
+}
+
+/* Untertitel: Which mode do you want to play? */
+.label:nth-of-type(2) {
+    -fx-font-size: 23px;
+    -fx-text-fill: #486581;
+}
+
+/* Beide Buttons */
+#btnMode1, #btnMode2 {
+    -fx-background-color: #2f80ed;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 15;
+    -fx-font-size: 16px;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(two-pass-box, rgba(0,0,0,0.15), 4, 0, 0, 3);
+    -fx-border-color: transparent;
+}
+
+#btnMode1:hover, #btnMode2:hover {
+    -fx-background-color: #1366d6;
+}
+
+.tooltip {
+    -fx-background-color: white;
+    -fx-text-fill: #2f2f2f;
+    -fx-font-size: 12px;
+    -fx-padding: 8px;
+    -fx-background-radius: 8px;
+    -fx-border-color: #2f80ed;
+    -fx-border-width: 1;
+}

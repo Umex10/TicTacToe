@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.text.Font?>
+
+<AnchorPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="344.0" prefWidth="600.0" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="at.fhj.msd.controller.Menu">
+   <children>
+      <Label layoutX="75.0" layoutY="61.0" text="Welcome to TicTacToe!">
+         <font>
+            <Font size="42.0" />
+         </font>
+      </Label>
+      <Label layoutX="118.0" layoutY="137.0" text="Which mode do you want to play?">
+         <font>
+            <Font size="23.0" />
+         </font>
+      </Label>
+      <Button fx:id="btnMode1" layoutX="75.0" layoutY="202.0" mnemonicParsing="false" onAction="#switchToMode1" prefHeight="80.0" prefWidth="181.0" text="1 Player mode" />
+      <Button fx:id="btnMode2" layoutX="344.0" layoutY="202.0" mnemonicParsing="false" onAction="#switchToMode2" prefHeight="80.0" prefWidth="181.0" text="2 Player mode" />
+      <Label fx:id="lblInfo1" layoutX="230.0" layoutY="198.0" prefHeight="39.0" prefWidth="26.0" text="ⓘ">
+         <font>
+            <Font size="24.0" />
+         </font>
+      </Label>
+      <Label fx:id="lblInfo2" layoutX="499.0" layoutY="198.0" prefHeight="39.0" prefWidth="26.0" text="ⓘ">
+         <font>
+            <Font size="24.0" />
+         </font>
+      </Label>
+   </children>
+</AnchorPane>

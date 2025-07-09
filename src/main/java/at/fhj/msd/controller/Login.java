@@ -69,6 +69,7 @@ public class Login implements Initializable {
     public void initialize(URL location, ResourceBundle resources) {
 
         btnSignIn.setDisable(true);
+        btnSignIn.setDefaultButton(true);
 
         ChangeListener<String> listener = new ChangeListener<String>() {
 
@@ -116,7 +117,6 @@ public class Login implements Initializable {
 
     public void switchToSignUp(MouseEvent event) throws IOException {
 
-        
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/layouts/signUp.fxml"));
         root = loader.load();
         Platform.runLater(() -> root.requestFocus());
@@ -124,7 +124,25 @@ public class Login implements Initializable {
         controllerSignUp.setClient(this.client);
         stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
         scene = new Scene(root);
-        scene.getStylesheets().add(getClass().getResource("/styles/style.css").toExternalForm());
+        scene.getStylesheets().add(getClass().getResource("/styles/signUp.css").toExternalForm());
+        stage.setScene(scene);
+        stage.show();
+
+    }
+
+    public void switchToMenu() throws IOException {
+
+        System.out.println("Halloooooooooooo");
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/layouts/menu.fxml"));
+        root = loader.load();
+        Platform.runLater(() -> root.requestFocus());
+
+        Menu controllerMenu = loader.getController();
+        controllerMenu.setClient(this.client);
+
+        stage = (Stage) (txtEmail.getScene().getWindow());
+        scene = new Scene(root);
+        scene.getStylesheets().add(getClass().getResource("/styles/menu.css").toExternalForm());
         stage.setScene(scene);
         stage.show();
 
@@ -148,6 +166,9 @@ public class Login implements Initializable {
             alert.setHeaderText("Welcome back!");
             alert.setContentText("You have successfully logged in.\nLet's play Tic Tac Toe!");
             alert.showAndWait();
+            System.out.println("Hallo");
+            switchToMenu();
+            System.out.println("Servus");
         } else {
             Alert alert = new Alert(AlertType.ERROR);
             alert.setTitle("Login failed");

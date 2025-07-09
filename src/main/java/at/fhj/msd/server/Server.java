@@ -105,14 +105,13 @@ public class Server {
         String email = loginObject.getEmail();
         if (checkForAccount(email)) {
             if (checkKey(loginObject.getKey())) {
-                 System.out.println("Successfully logged in");
-                 writeToClient(oos, true);
+                System.out.println("Successfully logged in");
+                writeToClient(oos, true);
                 return;
             } else {
                 System.out.println("The given key is wrong!");
             }
-           
-          
+
         }
 
         System.out.println("The login account was not found unfortunately");
@@ -137,6 +136,9 @@ public class Server {
         String json = returnJsonString(this.signUpObjects);
 
         write(json);
+
+        System.out.println("Haloooooooooooooooo");
+        writeToClient(oos, false);
 
     }
 

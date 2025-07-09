@@ -25,6 +25,8 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.Alert.AlertType;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
 
@@ -51,7 +53,6 @@ public class SignUp implements Initializable {
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
-
 
         txtName.textProperty().addListener(new ChangeListener<String>() {
 
@@ -107,6 +108,7 @@ public class SignUp implements Initializable {
         // ? Code section For Button. Should be "enables", when every field is valid
 
         btnSignUp.setDisable(true);
+        btnSignUp.setDefaultButton(true);
 
         ChangeListener<String> listener = (obs, oldVal, newVal) -> {
             checkFields();
@@ -116,7 +118,6 @@ public class SignUp implements Initializable {
         txtEmail.textProperty().addListener(listener);
         txtKey.textProperty().addListener(listener);
         txtConfirmKey.textProperty().addListener(listener);
-
 
     }
 
@@ -130,7 +131,21 @@ public class SignUp implements Initializable {
 
         stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
         scene = new Scene(root);
-        scene.getStylesheets().add(getClass().getResource("/styles/style.css").toExternalForm());
+        scene.getStylesheets().add(getClass().getResource("/styles/login.css").toExternalForm());
+        stage.setScene(scene);
+        stage.show();
+    }
+
+    public void switchToMenu() throws IOException {
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/layouts/menu.fxml"));
+        root = loader.load();
+        Platform.runLater(() -> root.requestFocus());
+
+        Menu controllerMenu = loader.getController();
+        controllerMenu.setClient(this.client);
+        stage = (Stage)(txtEmail.getScene().getWindow());
+        scene = new Scene(root);
+        scene.getStylesheets().add(getClass().getResource("/styles/menu.css").toExternalForm());
         stage.setScene(scene);
         stage.show();
     }
@@ -158,9 +173,12 @@ public class SignUp implements Initializable {
                     "Please log in or use a different email.");
             alert.showAndWait();
 
+        } else {
+            switchToMenu();
         }
 
     }
+
 
     @Override
     public String toString() {
@@ -313,6 +331,5 @@ public class SignUp implements Initializable {
             btnSignUp.setDisable(false);
         }
     }
-
 
 }
