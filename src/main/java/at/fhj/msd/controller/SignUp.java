@@ -143,7 +143,7 @@ public class SignUp implements Initializable {
 
         Menu controllerMenu = loader.getController();
         controllerMenu.setClient(this.client);
-        stage = (Stage)(txtEmail.getScene().getWindow());
+        stage = (Stage) (txtEmail.getScene().getWindow());
         scene = new Scene(root);
         scene.getStylesheets().add(getClass().getResource("/styles/menu.css").toExternalForm());
         stage.setScene(scene);
@@ -171,14 +171,24 @@ public class SignUp implements Initializable {
             alert.setHeaderText("Sign Up failed");
             alert.setContentText("An account with this email address already exists.\n" + //
                     "Please log in or use a different email.");
+            alert.getDialogPane().getStylesheets()
+                    .add(getClass().getResource("/styles/alert-style.css").toExternalForm());
             alert.showAndWait();
 
         } else {
+            Alert alert = new Alert(Alert.AlertType.INFORMATION);
+            alert.setTitle("Account Created");
+            alert.setHeaderText("Sign Up successful");
+            alert.setContentText("Your account has been created successfully.\n" +
+                    "Welcome to my service!");
+            alert.getDialogPane().getStylesheets()
+                    .add(getClass().getResource("/styles/alert-style.css").toExternalForm());
+            alert.showAndWait();
+
             switchToMenu();
         }
 
     }
-
 
     @Override
     public String toString() {
@@ -233,7 +243,7 @@ public class SignUp implements Initializable {
     }
 
     public boolean validEmail(String email) {
-        lblEmailError.setStyle("fx-text-fill: red"); // it's not staying green the whole time
+        lblEmailError.setStyle("-fx-text-fill: red"); // it's not staying green the whole time
 
         boolean status = true;
 

@@ -1,47 +1,77 @@
 .root {
-    -fx-background-color: linear-gradient(to bottom right, #f0f4f8, #d9e2ec);
-    -fx-font-family: "Segoe UI", sans-serif;
+  -fx-background-color: linear-gradient(
+    to bottom right,
+    #0f2027,
+    #203a43,
+    #2c5364
+  );
+  -fx-font-family: "Segoe UI", "Inter", sans-serif;
+  -fx-text-fill: white;
 }
 
-/* Überschrift: Welcome to TicTacToe! */
+/* Hauptüberschrift */
 .label {
-    -fx-text-fill: #102a43;
+  -fx-text-fill: #ffffff;
 }
 
-.label:first-of-type {
-    -fx-font-size: 42px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #243b53;
+.label[layoutX="75.0"] {
+  -fx-font-size: 42px;
+  -fx-font-weight: bold;
+  -fx-effect: dropshadow(gaussian, #00fff7, 10, 0.3, 0, 1);
 }
 
-/* Untertitel: Which mode do you want to play? */
-.label:nth-of-type(2) {
-    -fx-font-size: 23px;
-    -fx-text-fill: #486581;
+/* Untertitel */
+.label[layoutX="118.0"] {
+  -fx-font-size: 23px;
+  -fx-text-fill: #94a3b8;
 }
 
-/* Beide Buttons */
-#btnMode1, #btnMode2 {
-    -fx-background-color: #2f80ed;
-    -fx-text-fill: white;
-    -fx-font-weight: bold;
-    -fx-background-radius: 15;
-    -fx-font-size: 16px;
-    -fx-cursor: hand;
-    -fx-effect: dropshadow(two-pass-box, rgba(0,0,0,0.15), 4, 0, 0, 3);
-    -fx-border-color: transparent;
+/* Info Labels (ⓘ) */
+#lblInfo1,
+#lblInfo2 {
+  -fx-text-fill: #243b53; /* dunkles Blau, gut sichtbar */
+  -fx-font-weight: bold;
+  -fx-cursor: hand;
+  -fx-font-size: 24px; /* sicherstellen, dass Größe fix ist */
+  -fx-effect: none; /* kein Schatten, damit sich nix ändert */
 }
 
-#btnMode1:hover, #btnMode2:hover {
-    -fx-background-color: #1366d6;
+#lblInfo1:hover,
+#lblInfo2:hover {
+  -fx-text-fill: #4b3b7a; /* dunkleres Violett für besseren Kontrast */
+  -fx-font-weight: bold; /* gleichbleibend */
+  -fx-font-size: 24px; /* Größe bleibt gleich */
+  -fx-effect: dropshadow(gaussian, #4b3b7a, 8, 0.3, 0, 1); /* optional leichter Schatten */
+}
+/* Buttons */
+#btnMode1,
+#btnMode2 {
+  -fx-background-color: #00fff7;
+  -fx-text-fill: #0f2027;
+  -fx-font-weight: bold;
+  -fx-background-radius: 15;
+  -fx-font-size: 18px;
+  -fx-cursor: hand;
+  -fx-effect: dropshadow(gaussian, #00fff7, 10, 0.3, 0, 3);
+  -fx-border-color: transparent;
+  -fx-pref-height: 80px;
+  -fx-pref-width: 181px;
+  -fx-padding: 10 20;
+  -fx-transition: all 0.3s ease;
 }
 
+#btnMode1:hover,
+#btnMode2:hover {
+  -fx-background-color: #66fcf1;
+}
+
+/* Tooltip style */
 .tooltip {
-    -fx-background-color: white;
-    -fx-text-fill: #2f2f2f;
-    -fx-font-size: 12px;
-    -fx-padding: 8px;
-    -fx-background-radius: 8px;
-    -fx-border-color: #2f80ed;
-    -fx-border-width: 1;
+  -fx-background-color: #1c1f26;
+  -fx-text-fill: #00fff7;
+  -fx-font-size: 12px;
+  -fx-padding: 8px;
+  -fx-background-radius: 8px;
+  -fx-border-color: #00fff7;
+  -fx-border-width: 1;
 }

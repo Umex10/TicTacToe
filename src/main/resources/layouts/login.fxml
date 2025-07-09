@@ -49,6 +49,6 @@
             <Cursor fx:constant="HAND" />
          </cursor>
       </Label>
-      <ImageView fx:id="imgEye" fitHeight="26.0" fitWidth="26.0" layoutX="340.0" layoutY="190.0" onMouseClicked="#changeEye" pickOnBounds="true" preserveRatio="true" />
+      <ImageView fx:id="imgEye" fitHeight="26.0" fitWidth="26.0" layoutX="337.0" layoutY="190.0" onMouseClicked="#changeEye" pickOnBounds="true" preserveRatio="true" />
    </children>
 </AnchorPane>

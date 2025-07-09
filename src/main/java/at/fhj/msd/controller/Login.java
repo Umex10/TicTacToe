@@ -48,8 +48,6 @@ public class Login implements Initializable {
     private Image dontShow;
     private Image show;
 
-    private StringBuilder realKey;
-
     @FXML
     TextField txtEmail, txtKey;
 
@@ -165,6 +163,8 @@ public class Login implements Initializable {
             alert.setTitle("Login successful!");
             alert.setHeaderText("Welcome back!");
             alert.setContentText("You have successfully logged in.\nLet's play Tic Tac Toe!");
+            alert.getDialogPane().getStylesheets()
+                    .add(getClass().getResource("/styles/alert-style.css").toExternalForm());
             alert.showAndWait();
             System.out.println("Hallo");
             switchToMenu();
@@ -175,6 +175,8 @@ public class Login implements Initializable {
             alert.setHeaderText("Account not found");
             alert.setContentText("We couldn't find an account with the provided email and password.\n" +
                     "Please check your credentials, try another account, or create a new one.");
+            alert.getDialogPane().getStylesheets()
+                    .add(getClass().getResource("/styles/alert-style.css").toExternalForm());
             alert.showAndWait();
         }
 
