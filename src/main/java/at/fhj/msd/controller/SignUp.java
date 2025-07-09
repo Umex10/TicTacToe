@@ -5,6 +5,7 @@ import java.net.URL;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ResourceBundle;
+
 import at.fhj.msd.SignUpObject;
 import at.fhj.msd.client.Client;
 import javafx.application.Platform;
@@ -22,6 +23,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Alert.AlertType;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
 
@@ -41,13 +44,14 @@ public class SignUp implements Initializable {
     TextField txtName, txtEmail, txtKey, txtConfirmKey;
 
     @FXML
-    Button btnEye, btnSignUp;
+    Button btnSignUp;
 
     @FXML
     Label lblNameError, lblEmailError, lblKeyError, lblKeyConfirmError;
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
+
 
         txtName.textProperty().addListener(new ChangeListener<String>() {
 
@@ -112,6 +116,7 @@ public class SignUp implements Initializable {
         txtEmail.textProperty().addListener(listener);
         txtKey.textProperty().addListener(listener);
         txtConfirmKey.textProperty().addListener(listener);
+
 
     }
 
@@ -308,5 +313,6 @@ public class SignUp implements Initializable {
             btnSignUp.setDisable(false);
         }
     }
+
 
 }

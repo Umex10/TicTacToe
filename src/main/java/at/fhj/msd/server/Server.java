@@ -104,15 +104,19 @@ public class Server {
 
         String email = loginObject.getEmail();
         if (checkForAccount(email)) {
-            System.out.println("You already have an account!");
-            writeToClient(oos, true);
-            return;
-        } 
+            if (checkKey(loginObject.getKey())) {
+                 System.out.println("Successfully logged in");
+                 writeToClient(oos, true);
+                return;
+            } else {
+                System.out.println("The given key is wrong!");
+            }
+           
+          
+        }
 
         System.out.println("The login account was not found unfortunately");
         writeToClient(oos, false);
-
-      
 
     }
 
@@ -149,7 +153,7 @@ public class Server {
 
     }
 
-     public void writeToClient(ObjectOutputStream oos, boolean status) {
+    public void writeToClient(ObjectOutputStream oos, boolean status) {
         try {
             System.out.println("Sending boolean");
             oos.writeObject(status);
@@ -186,6 +190,23 @@ public class Server {
         }
         return status;
 
+    }
+
+    public boolean checkKey(String key) {
+
+        boolean status = false;
+
+        for (SignUpObject item : this.signUpObjects) {
+            System.out.println("Checking if key is equal to login");
+            if (item.getKey().equals(key)) {
+                status = true;
+                System.out.println("status" + status);
+                return status;
+            }
+
+        }
+
+        return status;
     }
 
     public void getCurentList() {
@@ -225,7 +246,5 @@ public class Server {
         String json = gs.toJson(this.signUpObjects);
         return json;
     }
-
-   
 
 }

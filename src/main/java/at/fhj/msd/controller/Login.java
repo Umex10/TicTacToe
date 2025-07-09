@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.net.URL;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Random;
 import java.util.ResourceBundle;
 
 import at.fhj.msd.LoginObject;
@@ -22,7 +23,11 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.AnchorPane;
 import javafx.stage.Stage;
@@ -40,14 +45,25 @@ public class Login implements Initializable {
     private Stage stage;
     private Scene scene;
 
+    private Image dontShow;
+    private Image show;
+
+    private StringBuilder realKey;
+
     @FXML
     TextField txtEmail, txtKey;
 
     @FXML
-    Button btnEye, btnSignIn;
+    PasswordField pwdKey;
+
+    @FXML
+    Button btnSignIn;
 
     @FXML
     Label lblForgotKey, lblSignUp;
+
+    @FXML
+    ImageView imgEye;
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
@@ -69,14 +85,41 @@ public class Login implements Initializable {
 
         txtEmail.textProperty().addListener(listener);
         txtKey.textProperty().addListener(listener);
+        pwdKey.textProperty().addListener(listener);
+
+        // ? Code section for Button eye
+
+        pwdKey.textProperty().addListener(new ChangeListener<String>() {
+
+            @Override
+            public void changed(ObservableValue<? extends String> observable, String oldValue, String newValue) {
+                txtKey.setText(pwdKey.getText());
+            }
+
+        });
+
+        txtKey.textProperty().addListener(new ChangeListener<String>() {
+
+            @Override
+            public void changed(ObservableValue<? extends String> observable, String oldValue, String newValue) {
+                pwdKey.setText(txtKey.getText());
+            }
+
+        });
+
+        dontShow = new Image(getClass().getResourceAsStream("/images/DontShow.png"));
+        show = new Image(getClass().getResourceAsStream("/images/Show.png"));
+
+        imgEye.setImage(dontShow);
+
     }
 
     public void switchToSignUp(MouseEvent event) throws IOException {
 
+        
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/layouts/signUp.fxml"));
         root = loader.load();
         Platform.runLater(() -> root.requestFocus());
-
         SignUp controllerSignUp = loader.getController();
         controllerSignUp.setClient(this.client);
         stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
@@ -144,7 +187,8 @@ public class Login implements Initializable {
     public boolean checkFields() {
 
         String email = txtEmail.getText();
-        String key = txtKey.getText();
+        // String key = txtKey.getText();
+        String key = pwdKey.getText();
 
         if (!email.isEmpty() && !key.isEmpty()) {
             return true;
@@ -152,6 +196,28 @@ public class Login implements Initializable {
 
         return false;
 
+    }
+
+    public void changeEye(MouseEvent event) {
+        Image current = imgEye.getImage();
+
+        if (current == dontShow) {
+            imgEye.setImage(show);
+            txtKey.setVisible(true);
+            txtKey.requestFocus();
+            txtKey.deselect();
+            txtKey.positionCaret(txtKey.getText().length());
+            pwdKey.setVisible(false);
+
+        } else {
+            imgEye.setImage(dontShow);
+            pwdKey.setVisible(true);
+            pwdKey.requestFocus();
+            pwdKey.deselect();
+            pwdKey.positionCaret(txtKey.getText().length());
+            txtKey.setVisible(false);
+
+        }
     }
 
 }

@@ -14,6 +14,7 @@
             <Font size="30.0" />
          </font>
       </Label>
+      <TextField fx:id="txtName" layoutX="32.0" layoutY="126.0" prefHeight="29.0" prefWidth="337.0" promptText="Your Name" />
       <TextField fx:id="txtEmail" layoutX="32.0" layoutY="198.0" prefHeight="29.0" prefWidth="337.0" promptText="Your Email Address" />
       <Label alignment="CENTER" layoutY="40.0" prefHeight="47.0" prefWidth="400.0" text="Please enter details to sign up!">
          <font>
@@ -31,7 +32,6 @@
             <Font size="11.0" />
          </font>
       </Label>
-      <Button fx:id="btnEye" layoutX="337.0" layoutY="273.0" mnemonicParsing="false" prefHeight="26.0" prefWidth="32.0" />
       <Button fx:id="btnSignUp" layoutX="32.0" layoutY="402.0" mnemonicParsing="false" onAction="#sendDetails" prefHeight="38.0" prefWidth="337.0" text="Sign Up" />
       <TextField fx:id="txtConfirmKey" layoutX="32.0" layoutY="342.0" prefHeight="29.0" prefWidth="337.0" promptText="********" />
       <Label layoutX="33.0" layoutY="324.0" prefHeight="16.0" prefWidth="114.0" text="Confirm Key">
@@ -39,7 +39,6 @@
             <Font size="11.0" />
          </font>
       </Label>
-      <TextField fx:id="txtName" layoutX="32.0" layoutY="126.0" prefHeight="29.0" prefWidth="337.0" promptText="Your Name" />
       <Label layoutX="33.0" layoutY="108.0" prefHeight="16.0" prefWidth="114.0" text="Name">
          <font>
             <Font size="11.0" />
