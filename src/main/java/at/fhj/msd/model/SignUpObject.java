@@ -1,4 +1,4 @@
-package at.fhj.msd;
+package at.fhj.msd.model;
 
 import java.io.Serializable;
 import java.util.HashMap;
@@ -10,6 +10,7 @@ public class SignUpObject implements Serializable {
     private String email;
     private String key;
     private String confirmKey;
+    private String id;
 
     public SignUpObject(String name, String email, String key, String confirmKey) {
 
@@ -17,6 +18,7 @@ public class SignUpObject implements Serializable {
         this.email = email;
         this.key = key;
         this.confirmKey = confirmKey;
+        this.id = "";
         /*this.map = new HashMap<>();
         map.put(email, key);*/
 
@@ -40,6 +42,14 @@ public class SignUpObject implements Serializable {
 
     public String getConfirmKey() {
         return this.confirmKey;
+    }
+
+    public String getId() {
+        return this.id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
     }
 
     @Override   

@@ -18,6 +18,7 @@ import java.net.Socket;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -27,15 +28,18 @@ import java.util.List;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
-import at.fhj.msd.LoginObject;
-import at.fhj.msd.SignUpObject;
 import at.fhj.msd.controller.SignUp;
+import at.fhj.msd.model.LoginObject;
+import at.fhj.msd.model.Player;
+import at.fhj.msd.model.SignUpObject;
+
 
 public class Server {
 
     private int pt;
     private int count;
-    List<SignUpObject> signUpObjects;
+    private List<SignUpObject> signUpObjects;
+    private List<Player> players;
 
     public Server(int pt) {
         if (pt < 1024 || pt > 65535) {
@@ -45,6 +49,7 @@ public class Server {
         this.pt = pt;
         this.count = 0;
         this.signUpObjects = new ArrayList<>();
+        this.players = new ArrayList<>();
 
     }
 
@@ -107,7 +112,9 @@ public class Server {
             if (checkKey(loginObject.getKey())) {
                 System.out.println("Successfully logged in");
                 writeToClient(oos, true);
-                return;
+                Player player = getPlayer(email);
+                sendPlayer(oos, player);
+
             } else {
                 System.out.println("The given key is wrong!");
             }
@@ -130,23 +137,33 @@ public class Server {
             return;
         }
 
+        signUpObject.setId(uniqueID());
         System.out.println("Adding new account to list");
         this.signUpObjects.add(signUpObject);
 
-        String json = returnJsonString(this.signUpObjects);
+        String json = jsonSignUp(this.signUpObjects);
 
-        write(json);
+        writeToFile("data/data.json", json);
 
         System.out.println("Haloooooooooooooooo");
         writeToClient(oos, false);
 
+        Player player = new Player(signUpObject.getId(), signUpObject.getName());
+        getCurrentPlayers();
+        this.players.add(player);
+        sendPlayer(oos, player);
+
+        String jsonPlayer = jsonPlayer(this.players);
+
+        writeToFile("data/player.json", jsonPlayer);
+
     }
 
-    public void write(String content) {
+    public void writeToFile(String filePath, String content) {
 
         try {
             System.out.println("writing new account to file");
-            Files.writeString(Paths.get("data/data.json"), content);
+            Files.writeString(Paths.get(filePath), content);
 
         } catch (IOException e) {
             System.out.println("Error while writing into file");
@@ -166,6 +183,18 @@ public class Server {
             e.printStackTrace();
         }
 
+    }
+
+    public void sendPlayer(ObjectOutputStream oos, Player player) {
+        try {
+            System.out.println("Sending player");
+            oos.writeObject(player);
+            oos.flush();
+
+        } catch (IOException e) {
+            System.out.println("Error while sending data to client");
+            e.printStackTrace();
+        }
     }
 
     public boolean checkForAccount(String email) {
@@ -211,6 +240,47 @@ public class Server {
         return status;
     }
 
+    public String uniqueID() {
+
+        String characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+        int idLength = 6;
+        SecureRandom secRnd = new SecureRandom();
+
+        StringBuilder sb = new StringBuilder(idLength);
+
+        for (int i = 0; i < idLength; i++) {
+
+            int index = secRnd.nextInt(characters.length());
+            sb.append(characters.charAt(index));
+        }
+        String id = sb.toString();
+
+        if (checkId(id)) {
+            uniqueID();
+        } else {
+            return id;
+        }
+
+        return null;
+
+    }
+
+    public boolean checkId(String id) {
+
+        boolean status = false;
+
+        for (SignUpObject item : this.signUpObjects) {
+            System.out.println("Checking if key is equal to login");
+            if (item.getId().equals(id)) {
+                status = true;
+                return status;
+            }
+
+        }
+
+        return status;
+    }
+
     public void getCurentList() {
         Gson gs = new Gson();
 
@@ -243,10 +313,74 @@ public class Server {
         }
     }
 
-    public String returnJsonString(List<SignUpObject> signUpObject) {
+    public void getCurrentPlayers() {
+        Gson gs = new Gson();
+
+        try {
+
+            String content = Files.readString(Paths.get("data/player.json"));
+
+            System.out.println("Checkig if content is ''");
+            if (content.equals("")) {
+                System.out.println("content is " + content);
+                return;
+            }
+
+            System.out.println("content is not zero. handling Typesafety");
+
+            Type foundListType = new TypeToken<ArrayList<Player>>() {
+            }.getType();
+
+            List<Player> newList = gs.fromJson(content, foundListType);
+            this.players = newList;
+
+            System.out.println("Initialized new list: " + this.players);
+
+        } catch (IOException e) {
+
+            System.out.println("Error while reading file");
+            e.printStackTrace();
+
+        }
+    }
+
+    public String jsonSignUp(List<SignUpObject> signUpObject) {
         Gson gs = new Gson();
         String json = gs.toJson(this.signUpObjects);
         return json;
+    }
+
+    public String jsonPlayer(List<Player> players) {
+        Gson gs = new Gson();
+        String json = gs.toJson(this.players);
+        return json;
+    }
+
+    public Player getPlayer(String email) {
+
+        getCurrentPlayers();
+
+        for (SignUpObject item : this.signUpObjects) {
+            System.out.println("checking if current item is equal to new created object");
+            if (item.getEmail().equals(email)) {
+                String id = item.getId();
+                System.out.println("The id: " + id);
+
+                System.out.println(players);
+
+                for (Player player : this.players) {
+                    System.out.println("getting player object");
+                    if (player.getId().equals(id)) {
+                        return player;
+                    }
+                }
+
+            }
+
+        }
+
+        System.out.println("player id was not found!");
+        return null;
     }
 
 }

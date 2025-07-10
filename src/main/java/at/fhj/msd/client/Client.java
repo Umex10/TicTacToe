@@ -6,6 +6,9 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
 
+import at.fhj.msd.model.Player;
+import at.fhj.msd.model.SignUpObject;
+
 public class Client {
 
     private String host;
@@ -51,6 +54,23 @@ public class Client {
 
             Boolean status = (Boolean) ois.readObject();
             return status;
+
+        } catch (IOException e) {
+            System.out.println("Error while recieving status information from server");
+            e.printStackTrace();
+            return null;
+        } catch (ClassNotFoundException e) {
+            System.out.println("The class was not found while casting the sended object from the server");
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    public Player getPlayer() {
+        try {
+
+            Player player = (Player) ois.readObject();
+            return player;
 
         } catch (IOException e) {
             System.out.println("Error while recieving status information from server");

@@ -4,10 +4,13 @@ import java.io.IOException;
 import java.net.URL;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Random;
 import java.util.ResourceBundle;
 
-import at.fhj.msd.SignUpObject;
 import at.fhj.msd.client.Client;
+import at.fhj.msd.model.Player;
+import at.fhj.msd.model.SignUpObject;
+
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
@@ -33,6 +36,7 @@ import javafx.stage.Stage;
 public class SignUp implements Initializable {
 
     private Client client;
+    private Player player;
 
     public void setClient(Client client) {
         this.client = client;
@@ -142,7 +146,9 @@ public class SignUp implements Initializable {
         Platform.runLater(() -> root.requestFocus());
 
         Menu controllerMenu = loader.getController();
+
         controllerMenu.setClient(this.client);
+        controllerMenu.setPlayer(this.player);
         stage = (Stage) (txtEmail.getScene().getWindow());
         scene = new Scene(root);
         scene.getStylesheets().add(getClass().getResource("/styles/menu.css").toExternalForm());
@@ -184,7 +190,7 @@ public class SignUp implements Initializable {
             alert.getDialogPane().getStylesheets()
                     .add(getClass().getResource("/styles/alert-style.css").toExternalForm());
             alert.showAndWait();
-
+            player = client.getPlayer();
             switchToMenu();
         }
 
@@ -339,6 +345,8 @@ public class SignUp implements Initializable {
 
         if (validName(name) && validEmail(email) && validKey(key) && validConfirmKey(key, confirmKey)) {
             btnSignUp.setDisable(false);
+        } else {
+            btnSignUp.setDisable(true);
         }
     }
 

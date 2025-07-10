@@ -7,8 +7,10 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Random;
 import java.util.ResourceBundle;
 
-import at.fhj.msd.LoginObject;
 import at.fhj.msd.client.Client;
+import at.fhj.msd.model.LoginObject;
+import at.fhj.msd.model.Player;
+import at.fhj.msd.model.SignUpObject;
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
@@ -35,6 +37,7 @@ import javafx.stage.Stage;
 public class Login implements Initializable {
 
     private Client client;
+    private Player player;
 
     public void setClient(Client client) {
         this.client = client;
@@ -137,6 +140,7 @@ public class Login implements Initializable {
 
         Menu controllerMenu = loader.getController();
         controllerMenu.setClient(this.client);
+        controllerMenu.setPlayer(this.player);
 
         stage = (Stage) (txtEmail.getScene().getWindow());
         scene = new Scene(root);
@@ -166,9 +170,10 @@ public class Login implements Initializable {
             alert.getDialogPane().getStylesheets()
                     .add(getClass().getResource("/styles/alert-style.css").toExternalForm());
             alert.showAndWait();
-            System.out.println("Hallo");
+
+            player = client.getPlayer();
             switchToMenu();
-            System.out.println("Servus");
+
         } else {
             Alert alert = new Alert(AlertType.ERROR);
             alert.setTitle("Login failed");
