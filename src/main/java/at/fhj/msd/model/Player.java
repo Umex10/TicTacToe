@@ -17,9 +17,12 @@ public class Player implements Serializable {
         this.looses = 0;
     }
 
-
     public String getId() {
         return this.id;
+    }
+
+    public String getName() {
+        return this.name;
     }
 
     @Override

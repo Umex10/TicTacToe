@@ -31,6 +31,7 @@ public class Menu implements Initializable {
     public void setClient(Client client) {
         this.client = client;
     }
+
     public void setPlayer(Player player) {
         this.player = player;
     }
@@ -67,9 +68,11 @@ public class Menu implements Initializable {
         root = loader.load();
         Platform.runLater(() -> root.requestFocus());
         Mode1 controllerMode1 = loader.getController();
-        controllerMode1.setClient(this.client);
-        controllerMode1.setPlayer(this.player);
-        System.out.println(this.player.toString());
+       // controllerMode1.setClient(this.client);
+       // controllerMode1.setPlayer(this.player);
+        controllerMode1.initData(client, player);
+        
+        
         stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
         scene = new Scene(root);
         scene.getStylesheets().add(getClass().getResource("/styles/mode1.css").toExternalForm());
@@ -91,9 +94,5 @@ public class Menu implements Initializable {
         stage.setScene(scene);
         stage.show();
     }
-
-    
-
-   
 
 }

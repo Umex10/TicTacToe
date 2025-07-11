@@ -15,7 +15,7 @@
 
 <AnchorPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="848.0" prefWidth="800.0" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="at.fhj.msd.game.Mode1">
    <children>
-      <GridPane gridLinesVisible="true" layoutX="173.0" layoutY="73.0" prefHeight="394.0" prefWidth="455.0" styleClass="grid-pane">
+      <GridPane fx:id="gpBoard" gridLinesVisible="true" layoutX="173.0" layoutY="73.0" prefHeight="394.0" prefWidth="455.0" styleClass="grid-pane">
          <columnConstraints>
             <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
             <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
@@ -28,22 +28,22 @@
          </rowConstraints>
          <children>
             <!-- Row 0 -->
-            <Button prefHeight="195.0" prefWidth="244.0" styleClass="button row-0 col-0" GridPane.columnIndex="0" GridPane.rowIndex="0" />
-            <Button prefHeight="188.0" prefWidth="222.0" styleClass="button row-0 col-1" GridPane.columnIndex="1" GridPane.rowIndex="0" />
-            <Button prefHeight="156.0" prefWidth="201.0" styleClass="button row-0 col-2" GridPane.columnIndex="2" GridPane.rowIndex="0" />
+            <Button fx:id="btn00" onAction="#setBtn00" prefHeight="195.0" prefWidth="244.0" styleClass="button row-0 col-0" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+            <Button fx:id="btn01" onAction="#setBtn01" prefHeight="188.0" prefWidth="222.0" styleClass="button row-0 col-1" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+            <Button fx:id="btn02" onAction="#setBtn02" prefHeight="156.0" prefWidth="201.0" styleClass="button row-0 col-2" GridPane.columnIndex="2" GridPane.rowIndex="0" />
 
             <!-- Row 1 -->
-            <Button prefHeight="184.0" prefWidth="219.0" styleClass="button row-1 col-0" GridPane.columnIndex="0" GridPane.rowIndex="1" />
-            <Button prefHeight="173.0" prefWidth="233.0" styleClass="button row-1 col-1" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-            <Button prefHeight="170.0" prefWidth="205.0" styleClass="button row-1 col-2" GridPane.columnIndex="2" GridPane.rowIndex="1" />
+            <Button fx:id="btn10" onAction="#setBtn10" prefHeight="184.0" prefWidth="219.0" styleClass="button row-1 col-0" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+            <Button fx:id="btn11" onAction="#setBtn11" prefHeight="173.0" prefWidth="233.0" styleClass="button row-1 col-1" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+            <Button fx:id="btn12" onAction="#setBtn12" prefHeight="170.0" prefWidth="205.0" styleClass="button row-1 col-2" GridPane.columnIndex="2" GridPane.rowIndex="1" />
 
             <!-- Row 2 -->
-            <Button prefHeight="181.0" prefWidth="216.0" styleClass="button row-2 col-0" GridPane.columnIndex="0" GridPane.rowIndex="2" />
-            <Button prefHeight="178.0" prefWidth="227.0" styleClass="button row-2 col-1" GridPane.columnIndex="1" GridPane.rowIndex="2" />
-            <Button prefHeight="171.0" prefWidth="228.0" styleClass="button row-2 col-2" GridPane.columnIndex="2" GridPane.rowIndex="2" />
+            <Button fx:id="btn20" onAction="#setBtn20" prefHeight="181.0" prefWidth="216.0" styleClass="button row-2 col-0" GridPane.columnIndex="0" GridPane.rowIndex="2" />
+            <Button fx:id="btn21" onAction="#setBtn21" prefHeight="178.0" prefWidth="227.0" styleClass="button row-2 col-1" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+            <Button fx:id="btn22" onAction="#setBtn22" prefHeight="171.0" prefWidth="228.0" styleClass="button row-2 col-2" GridPane.columnIndex="2" GridPane.rowIndex="2" />
          </children>
       </GridPane>
-      <Button layoutX="304.0" layoutY="611.0" mnemonicParsing="false" prefHeight="75.0" prefWidth="193.0" styleClass="restart-button" text="Restart Game" />
+      <Button fx:id="btnRestart" layoutX="304.0" layoutY="611.0" mnemonicParsing="false" onAction="#restartGame" prefHeight="75.0" prefWidth="193.0" styleClass="restart-button" text="Restart Game" />
       <ImageView fx:id="imgView" fitHeight="57.0" fitWidth="75.0" layoutX="5.0" onMouseClicked="#switchToMenu" pickOnBounds="true" preserveRatio="true">
          <image>
             <Image url="@../images/return.png" />
@@ -53,12 +53,12 @@
          <children>
             <VBox alignment="TOP_CENTER" prefHeight="131.0" prefWidth="153.0">
                <children>
-                  <Label alignment="CENTER" prefHeight="51.0" prefWidth="75.0" text="Label">
+                  <Label fx:id="lblPlayer" alignment="CENTER" prefHeight="51.0" prefWidth="75.0" text="Label">
                      <font>
                         <Font size="25.0" />
                      </font>
                   </Label>
-                  <Label alignment="CENTER" prefHeight="36.0" prefWidth="42.0" text="Label">
+                  <Label fx:id="lblPlayerScore" alignment="CENTER" prefHeight="36.0" prefWidth="42.0" text="Label">
                      <font>
                         <Font size="14.0" />
                      </font>
@@ -67,12 +67,12 @@
             </VBox>
             <VBox alignment="TOP_CENTER" prefHeight="131.0" prefWidth="153.0">
                <children>
-                  <Label alignment="CENTER" prefHeight="51.0" prefWidth="75.0" text="Label">
+                  <Label alignment="CENTER" prefHeight="51.0" prefWidth="75.0" text="Tie">
                      <font>
                         <Font size="25.0" />
                      </font>
                   </Label>
-                  <Label alignment="CENTER" prefHeight="36.0" prefWidth="42.0" text="Label">
+                  <Label fx:id="lblTieScore" alignment="CENTER" prefHeight="36.0" prefWidth="42.0" text="Label">
                      <font>
                         <Font size="14.0" />
                      </font>
@@ -81,45 +81,45 @@
             </VBox>
             <VBox alignment="TOP_CENTER" prefHeight="131.0" prefWidth="153.0">
                <children>
-                  <Label alignment="CENTER" prefHeight="51.0" prefWidth="75.0" text="Label">
+                  <Label alignment="CENTER" prefHeight="51.0" prefWidth="75.0" text="Robot">
                      <font>
                         <Font size="25.0" />
                      </font>
                   </Label>
-                  <Label alignment="CENTER" prefHeight="36.0" prefWidth="42.0" text="Label">
+                  <Label fx:id="lblRobotScore" alignment="CENTER" prefHeight="36.0" prefWidth="42.0" text="Label">
                      <font>
                         <Font size="14.0" />
                      </font>
                   </Label>
-                  <ChoiceBox prefHeight="17.0" prefWidth="100.0" styleClass="choice-box" />
+                  <ChoiceBox fx:id="cbDifficulty" prefHeight="17.0" prefWidth="100.0" styleClass="choice-box" />
                </children>
             </VBox>
          </children>
       </HBox>
-      <HBox layoutX="173.0" layoutY="704.0" prefHeight="100.0" prefWidth="455.0">
+      <HBox layoutX="74.0" layoutY="701.0" prefHeight="100.0" prefWidth="653.0">
          <children>
-            <VBox alignment="CENTER" prefHeight="100.0" prefWidth="232.0">
+            <VBox alignment="CENTER" prefHeight="100.0" prefWidth="329.0">
                <children>
                   <Label alignment="CENTER" text="Current Streak">
                      <font>
                         <Font size="28.0" />
                      </font>
                   </Label>
-                  <Label alignment="CENTER" text="Label">
+                  <Label fx:id="lblCurrentStreak" alignment="CENTER" text="Label">
                      <font>
                         <Font size="23.0" />
                      </font>
                   </Label>
                </children>
             </VBox>
-            <VBox alignment="CENTER" prefHeight="100.0" prefWidth="220.0">
+            <VBox alignment="CENTER" prefHeight="100.0" prefWidth="327.0">
                <children>
                   <Label alignment="CENTER" text="Longest Streak">
                      <font>
                         <Font size="28.0" />
                      </font>
                   </Label>
-                  <Label alignment="CENTER" text="Label">
+                  <Label fx:id="lblLongestStreak" alignment="CENTER" text="Label">
                      <font>
                         <Font size="23.0" />
                      </font>

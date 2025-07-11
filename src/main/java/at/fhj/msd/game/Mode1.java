@@ -1,24 +1,34 @@
 package at.fhj.msd.game;
 
 import java.io.IOException;
+import java.net.URL;
+import java.util.ResourceBundle;
 
 import at.fhj.msd.client.Client;
 import at.fhj.msd.controller.Menu;
 import at.fhj.msd.controller.SignUp;
 import at.fhj.msd.model.Player;
 import javafx.application.Platform;
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.fxml.Initializable;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Label;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.AnchorPane;
+import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
 
-public class Mode1 {
+public class Mode1 implements Initializable {
 
     private Client client;
     private Player player;
+    private Session session;
 
     public void setClient(Client client) {
         this.client = client;
@@ -28,13 +38,62 @@ public class Mode1 {
         this.player = player;
     }
 
-    private AnchorPane anchor;
+    public void setSession(Session session) {
+        this.session = session;
+    }
+
     private Parent root;
     private Stage stage;
     private Scene scene;
 
+    private Game game;
 
-     public void switchToMenu(MouseEvent event) throws IOException {
+    @FXML
+    GridPane gpBoard;
+
+    @FXML
+    private Button btn00, btn01, btn02,
+            btn10, btn11, btn12,
+            btn20, btn21, btn22,
+            btnRestart;
+
+    @FXML
+    private Label lblPlayer, lblPlayerScore, lblTieScore,
+            lblRobotScore,
+            lblCurrentStreak, lblLongestStreak;
+
+    @FXML
+    private CheckBox cbDifficulties;
+
+    private Button[][] btnArray = new Button[3][3];
+
+    @Override
+    public void initialize(URL location, ResourceBundle resources) {
+
+        lblTieScore.setText("0");
+
+        lblRobotScore.setText("0");
+
+        lblCurrentStreak.setText("0");
+        lblLongestStreak.setText("0");
+
+        btnArray[0][0] = btn00;
+        btnArray[0][1] = btn01;
+        btnArray[0][2] = btn02;
+
+        btnArray[1][0] = btn10;
+        btnArray[1][1] = btn11;
+        btnArray[1][2] = btn12;
+
+        btnArray[2][0] = btn20;
+        btnArray[2][1] = btn21;
+        btnArray[2][2] = btn22;
+
+        game = new Game(this.btnArray);
+
+    }
+
+    public void switchToMenu(MouseEvent event) throws IOException {
 
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/layouts/menu.fxml"));
         root = loader.load();
@@ -50,4 +109,265 @@ public class Mode1 {
 
     }
 
+    // I have to call this method instead of the setter, to ensure loading before
+    // initialize
+    // Therefore Player could be null that way
+
+    public void initData(Client client, Player player) {
+        this.client = client;
+        this.player = player;
+
+        session = new Session();
+
+        lblPlayer.setText(player.getName());
+        lblPlayerScore.setText("0");
+    }
+
+    public void setBtn00(ActionEvent event) {
+
+        if (!btn00.getText().isEmpty()) {
+            System.out.println("There is already a symbol, not possible to set one here");
+            return;
+        }
+
+        String currentSymbol = game.getCurrentSymbol();
+        btn00.setText(currentSymbol);
+        checkGameStatus(currentSymbol);
+        game.setCurrentSymbol();
+
+    }
+
+    public void setBtn01(ActionEvent event) {
+
+        if (!btn01.getText().isEmpty()) {
+            System.out.println("There is already a symbol, not possible to set one here");
+            return;
+        }
+
+        String currentSymbol = game.getCurrentSymbol();
+        btn01.setText(currentSymbol);
+        checkGameStatus(currentSymbol);
+        game.setCurrentSymbol();
+
+    }
+
+    public void setBtn02(ActionEvent event) {
+
+        if (!btn02.getText().isEmpty()) {
+            System.out.println("There is already a symbol, not possible to set one here");
+            return;
+        }
+
+        String currentSymbol = game.getCurrentSymbol();
+        btn02.setText(currentSymbol);
+        checkGameStatus(currentSymbol);
+        game.setCurrentSymbol();
+
+    }
+
+    public void setBtn10(ActionEvent event) {
+
+        if (!btn10.getText().isEmpty()) {
+            System.out.println("There is already a symbol, not possible to set one here");
+            return;
+        }
+
+        String currentSymbol = game.getCurrentSymbol();
+        btn10.setText(currentSymbol);
+        checkGameStatus(currentSymbol);
+        game.setCurrentSymbol();
+
+    }
+
+    public void setBtn11(ActionEvent event) {
+
+        if (!btn11.getText().isEmpty()) {
+            System.out.println("There is already a symbol, not possible to set one here");
+            return;
+        }
+
+        String currentSymbol = game.getCurrentSymbol();
+        btn11.setText(currentSymbol);
+        checkGameStatus(currentSymbol);
+        game.setCurrentSymbol();
+
+    }
+
+    public void setBtn12(ActionEvent event) {
+
+        if (!btn12.getText().isEmpty()) {
+            System.out.println("There is already a symbol, not possible to set one here");
+            return;
+        }
+
+        String currentSymbol = game.getCurrentSymbol();
+        btn12.setText(currentSymbol);
+        checkGameStatus(currentSymbol);
+        game.setCurrentSymbol();
+
+    }
+
+    public void setBtn20(ActionEvent event) {
+
+        if (!btn20.getText().isEmpty()) {
+            System.out.println("There is already a symbol, not possible to set one here");
+            return;
+        }
+
+        String currentSymbol = game.getCurrentSymbol();
+        btn20.setText(currentSymbol);
+        checkGameStatus(currentSymbol);
+        game.setCurrentSymbol();
+
+    }
+
+    public void setBtn21(ActionEvent event) {
+
+        if (!btn21.getText().isEmpty()) {
+            System.out.println("There is already a symbol, not possible to set one here");
+            return;
+        }
+
+        String currentSymbol = game.getCurrentSymbol();
+        btn21.setText(currentSymbol);
+        checkGameStatus(currentSymbol);
+        game.setCurrentSymbol();
+
+    }
+
+    public void setBtn22(ActionEvent event) {
+
+        if (!btn22.getText().isEmpty()) {
+            System.out.println("There is already a symbol, not possible to set one here");
+            return;
+        }
+
+        String currentSymbol = game.getCurrentSymbol();
+        btn22.setText(currentSymbol);
+        checkGameStatus(currentSymbol);
+        game.setCurrentSymbol();
+
+    }
+
+    public void disableButtons() {
+        for (int i = 0; i < btnArray.length; i++) {
+            for (int j = 0; j < btnArray[i].length; j++) {
+                btnArray[i][j].setDisable(true);
+            }
+        }
+    }
+
+    public void enableButtons() {
+        for (int i = 0; i < btnArray.length; i++) {
+            for (int j = 0; j < btnArray[i].length; j++) {
+                btnArray[i][j].setDisable(false);
+            }
+        }
+    }
+
+    public void restartGame(ActionEvent event) {
+        for (int i = 0; i < btnArray.length; i++) {
+            for (int j = 0; j < btnArray[i].length; j++) {
+                btnArray[i][j].setText("");
+            }
+        }
+
+        enableButtons();
+        session.addGame(game);
+        game = new Game(btnArray);
+    }
+
+    public void checkGameStatus(String currentSymbol) {
+        if (game.checkWin(currentSymbol)) {
+            disableButtons();
+
+            setScoreOnRightLabel(currentSymbol);
+
+            session.addToStreak(currentSymbol);
+
+            updateStreaks(currentSymbol);
+
+        }
+
+        if (game.checkTie()) {
+            disableButtons();
+            setScore(lblTieScore);
+            session.addGame(game);
+            session.clearStreak();
+            game = new Game(btnArray);
+        }
+    }
+
+    public void setScore(Label lblScore) {
+
+        String score = lblScore.getText();
+        String cleanScore = makeCleanScore(score);
+        int scoreInt = Integer.parseInt(cleanScore);
+        scoreInt++;
+        lblScore.setText(Integer.toString(scoreInt));
+
+    }
+
+    public String makeCleanScore(String score) {
+        return score.replaceAll("[^0-9]", "");
+    }
+
+    public void setScoreOnRightLabel(String currentSymbol) {
+        if (currentSymbol.equals("X")) {
+            setScore(lblPlayerScore);
+        } else {
+            setScore(lblRobotScore);
+        }
+    }
+
+    public void updateStreaks(String currentSymbol) {
+        if (session.checkForStreak(currentSymbol)) {
+            setScore(lblCurrentStreak);
+            String score = lblCurrentStreak.getText();
+
+            lblCurrentStreak.setText(String.format("By %s: %s", currentSymbol, score));
+        } else {
+            String cleanCurrentStreak = makeCleanScore(lblCurrentStreak.getText());
+            String cleanLongestStreak = makeCleanScore(lblLongestStreak.getText());
+
+            checkCases(currentSymbol, cleanCurrentStreak, cleanLongestStreak);
+
+        }
+
+        session.addGame(game);
+        game = new Game(btnArray);
+    }
+
+    public void checkCases(String currentSymbol, String cleanCurrentStreak, String cleanLongestStreak) {
+
+            if (Integer.parseInt(cleanCurrentStreak) < Integer.parseInt(cleanLongestStreak)) {
+                return;
+
+            }
+            if (Integer.parseInt(cleanCurrentStreak) > Integer.parseInt(cleanLongestStreak)) {
+                if (currentSymbol.equals("X")) {
+
+                    lblCurrentStreak.setText(String.format("By %s: %s", "X", "1"));
+                    lblLongestStreak.setText(String.format("By %s: %s", "O", cleanCurrentStreak));
+
+                } else {
+                    lblCurrentStreak.setText(String.format("By %s: %s", "O", "1"));
+                    lblLongestStreak.setText(String.format("By %s: %s", "X", cleanCurrentStreak));
+                }
+
+                session.clearStreak();
+                session.addToStreak(currentSymbol);
+            } else {
+
+                if (currentSymbol.equals("X")) {
+                    lblCurrentStreak.setText(String.format("By %s: %s", "X", "1"));
+                } else {
+                    lblCurrentStreak.setText(String.format("By %s: %s", "O", "1"));
+                }
+                lblLongestStreak.setText(String.format("By %s, %s: %s", "X", "O", cleanLongestStreak));
+
+                session.clearStreak();
+                session.addToStreak(currentSymbol);
+            }
+    }
 }

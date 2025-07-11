@@ -9,10 +9,8 @@ public class LoginObject implements Serializable {
 
     public LoginObject(String email, String key) {
 
-        
         this.email = email;
         this.key = key;
-    
 
     }
 
