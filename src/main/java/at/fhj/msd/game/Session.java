@@ -27,16 +27,21 @@ public class Session {
         this.streak.add(symbol);
     }
 
+    public void getGames() {
+        System.out.println("current games: " + this.games);
+    }
+
+    public void getStreak() {
+        System.out.println("current streak: " + this.streak);
+    }
+
     public boolean checkForStreak(String currentSymbol) {
         boolean holdStreak = true;
-
-        System.out.println(this.streak);
 
         for (String symbol : streak) {
             if (!symbol.equals(currentSymbol)) {
                 holdStreak = false;
                 System.out.println(this.streak);
-                this.streak.clear();
                 break;
             }
         }

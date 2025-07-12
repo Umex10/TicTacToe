@@ -265,36 +265,231 @@ public class Mode1 implements Initializable {
         }
     }
 
+    /**
+     * This method helps to restart in a clean way.
+     * 
+     * If there is a winner, or a tie, we will set all button contents to "", since
+     * the game is finished.
+     * --> We will include the finished game into session
+     * If there is no winner, nor a tie, we will also set all button contents to "".
+     * --> But in this case we will not include game in to session, just restart it!
+     * 
+     * @param event
+     */
+
     public void restartGame(ActionEvent event) {
+
+        enableButtons();
+
+        if (game.getWinner().equals("X") || game.getWinner().equals("O") || game.checkTie()) {
+            System.out.println("Current game status is either a win by X or O e.g. a Tie!");
+            for (int i = 0; i < btnArray.length; i++) {
+                for (int j = 0; j < btnArray[i].length; j++) {
+                    btnArray[i][j].setText("");
+                }
+            }
+
+            session.addGame(game);
+
+            game = new Game(btnArray);
+            return;
+        }
+
         for (int i = 0; i < btnArray.length; i++) {
             for (int j = 0; j < btnArray[i].length; j++) {
                 btnArray[i][j].setText("");
             }
         }
 
-        enableButtons();
-        session.addGame(game);
         game = new Game(btnArray);
+        System.out.println("---------------------------------------------------------------");
+
     }
 
+    /**
+     * Called after a symbol is placed into the game.
+     * Determines whether the game has a winner, a tie, or is still ongoing.
+     *
+     * If a winner is found:
+     * - Sets the winner in the game instance.
+     * - Disables the game buttons.
+     * - Updates the score label for the winner.
+     * - Adds the current symbol to the ongoing streak.
+     * - Calls updateStreaks() to manage the current and longest streaks.
+     *
+     * If a tie is found:
+     * - Sets the winner as "TIE".
+     * - Prints a message indicating a tie.
+     * - Disables the game buttons.
+     * - Updates the tie score label.
+     * - Extracts numerical streak values from the labels.
+     * - Calls checkCases() with the current symbol and both streaks.
+     * - Resets the current streak label.
+     * - Adds the completed game to the session.
+     * - Clears the current streak list.
+     *
+     * @param currentSymbol The symbol ("X" or "O") that was last played.
+     */
+
     public void checkGameStatus(String currentSymbol) {
+
+        enableButtons(); // To ensure that game.checkWin() works properly
         if (game.checkWin(currentSymbol)) {
+
+            game.setWinner(currentSymbol);
             disableButtons();
 
             setScoreOnRightLabel(currentSymbol);
 
             session.addToStreak(currentSymbol);
+            session.getStreak();
 
             updateStreaks(currentSymbol);
+
+            return;
 
         }
 
         if (game.checkTie()) {
+            game.setWinner("TIE");
+            System.out.println("It's a Tie!");
             disableButtons();
             setScore(lblTieScore);
+
+            String cleanCurrentStreak = makeCleanScore(lblCurrentStreak.getText());
+            String cleanLongestStreak = makeCleanScore(lblLongestStreak.getText());
+
+            checkCases(currentSymbol, cleanCurrentStreak, cleanLongestStreak);
+
+            lblCurrentStreak.setText("0");
+
             session.addGame(game);
+
             session.clearStreak();
-            game = new Game(btnArray);
+
+        }
+    }
+
+    /**
+     * Updates the current and longest streaks after a win.
+     *
+     * If the current symbol continues its winning streak:
+     * - The current streak score is incremented.
+     * - The current streak label is updated accordingly.
+     *
+     * If the opponent's streak was broken:
+     * - The current and longest streak values are cleaned.
+     * - Calls checkCases() to evaluate and update streaks as necessary.
+     *
+     * In all cases:
+     * - The finished game is added to the session history.
+     *
+     * @param currentSymbol The symbol ("X" or "O") that just won.
+     */
+
+    public void updateStreaks(String currentSymbol) {
+
+        if (session.checkForStreak(currentSymbol)) {
+
+            setScore(lblCurrentStreak);
+            String score = lblCurrentStreak.getText();
+
+            lblCurrentStreak.setText(String.format("By %s: %s", currentSymbol, score));
+        } else {
+
+            String cleanCurrentStreak = makeCleanScore(lblCurrentStreak.getText());
+            String cleanLongestStreak = makeCleanScore(lblLongestStreak.getText());
+
+            checkCases(currentSymbol, cleanCurrentStreak, cleanLongestStreak);
+
+        }
+
+        session.addGame(game);
+    }
+
+    /**
+     * Core logic to compare and update the current and longest win streaks.
+     * This method is called after a tie or when a streak is broken.
+     *
+     * Behavior:
+     * - If current streak < longest streak:
+     * - Only current streak is reset and updated with the new winner.
+     *
+     * - If current streak > longest streak:
+     * - Both current and longest streaks are updated.
+     * - Longest streak is replaced with the new higher streak.
+     *
+     * - If current streak == longest streak:
+     * - Current streak is reset and updated.
+     * - Longest streak is only updated if the full streak labels differ.
+     *
+     * In all cases:
+     * - The session's internal streak list is cleared and reset with the current
+     * symbol.
+     *
+     * @param currentSymbol      The symbol ("X" or "O") that just played.
+     * @param cleanCurrentStreak Numeric value of the current streak (extracted from
+     *                           label).
+     * @param cleanLongestStreak Numeric value of the longest streak (extracted from
+     *                           label).
+     */
+    public void checkCases(String currentSymbol, String cleanCurrentStreak, String cleanLongestStreak) {
+
+        if (Integer.parseInt(cleanCurrentStreak) < Integer.parseInt(cleanLongestStreak)) {
+
+            if (currentSymbol.equals("X")) {
+
+                lblCurrentStreak.setText(String.format("By %s: %s", "X", "1"));
+
+            } else {
+
+                lblCurrentStreak.setText(String.format("By %s: %s", "O", "1"));
+
+            }
+
+            session.clearStreak();
+            session.addToStreak(currentSymbol);
+
+        } else if (Integer.parseInt(cleanCurrentStreak) > Integer.parseInt(cleanLongestStreak)) {
+
+            if (currentSymbol.equals("X")) {
+
+                lblCurrentStreak.setText(String.format("By %s: %s", "X", "1"));
+                lblLongestStreak.setText(String.format("By %s: %s", "O", cleanCurrentStreak));
+
+            } else {
+
+                lblCurrentStreak.setText(String.format("By %s: %s", "O", "1"));
+                lblLongestStreak.setText(String.format("By %s: %s", "X", cleanCurrentStreak));
+            }
+
+            session.clearStreak();
+
+            session.addToStreak(currentSymbol);
+
+        } else {
+
+            session.clearStreak();
+
+            session.addToStreak(currentSymbol);
+
+            String wholeCurrentStreak = lblCurrentStreak.getText();
+            String wholeLongestStreak = lblLongestStreak.getText();
+
+            if (currentSymbol.equals("X")) {
+
+                lblCurrentStreak.setText(String.format("By %s: %s", "X", "1"));
+            } else {
+
+                lblCurrentStreak.setText(String.format("By %s: %s", "O", "1"));
+            }
+
+            if (wholeCurrentStreak.equals(wholeLongestStreak)) {
+                return;
+            }
+
+            lblLongestStreak.setText(String.format("By %s, %s: %s", "X", "O", cleanLongestStreak));
+
         }
     }
 
@@ -312,6 +507,10 @@ public class Mode1 implements Initializable {
         return score.replaceAll("[^0-9]", "");
     }
 
+    public String makeCleanSymbol(String score) {
+        return score.replaceAll("[^XO]", "");
+    }
+
     public void setScoreOnRightLabel(String currentSymbol) {
         if (currentSymbol.equals("X")) {
             setScore(lblPlayerScore);
@@ -320,54 +519,4 @@ public class Mode1 implements Initializable {
         }
     }
 
-    public void updateStreaks(String currentSymbol) {
-        if (session.checkForStreak(currentSymbol)) {
-            setScore(lblCurrentStreak);
-            String score = lblCurrentStreak.getText();
-
-            lblCurrentStreak.setText(String.format("By %s: %s", currentSymbol, score));
-        } else {
-            String cleanCurrentStreak = makeCleanScore(lblCurrentStreak.getText());
-            String cleanLongestStreak = makeCleanScore(lblLongestStreak.getText());
-
-            checkCases(currentSymbol, cleanCurrentStreak, cleanLongestStreak);
-
-        }
-
-        session.addGame(game);
-        game = new Game(btnArray);
-    }
-
-    public void checkCases(String currentSymbol, String cleanCurrentStreak, String cleanLongestStreak) {
-
-            if (Integer.parseInt(cleanCurrentStreak) < Integer.parseInt(cleanLongestStreak)) {
-                return;
-
-            }
-            if (Integer.parseInt(cleanCurrentStreak) > Integer.parseInt(cleanLongestStreak)) {
-                if (currentSymbol.equals("X")) {
-
-                    lblCurrentStreak.setText(String.format("By %s: %s", "X", "1"));
-                    lblLongestStreak.setText(String.format("By %s: %s", "O", cleanCurrentStreak));
-
-                } else {
-                    lblCurrentStreak.setText(String.format("By %s: %s", "O", "1"));
-                    lblLongestStreak.setText(String.format("By %s: %s", "X", cleanCurrentStreak));
-                }
-
-                session.clearStreak();
-                session.addToStreak(currentSymbol);
-            } else {
-
-                if (currentSymbol.equals("X")) {
-                    lblCurrentStreak.setText(String.format("By %s: %s", "X", "1"));
-                } else {
-                    lblCurrentStreak.setText(String.format("By %s: %s", "O", "1"));
-                }
-                lblLongestStreak.setText(String.format("By %s, %s: %s", "X", "O", cleanLongestStreak));
-
-                session.clearStreak();
-                session.addToStreak(currentSymbol);
-            }
-    }
 }

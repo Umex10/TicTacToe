@@ -1,8 +1,7 @@
 package at.fhj.msd.game;
 
 import java.io.Serializable;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Random;
 
 import javafx.scene.control.Button;
 
@@ -20,6 +19,8 @@ public class Game implements Serializable {
         this.symbolO = "O";
         this.currentSymbol = symbolX;
         this.btnArray = btnArray;
+        this.winner = "None";
+        this.looser = "None";
 
     }
 
@@ -28,7 +29,7 @@ public class Game implements Serializable {
     }
 
     public void setCurrentSymbol() {
-        if (this.currentSymbol.equals("X")) {
+        if (this.currentSymbol.equals(symbolX)) {
             this.currentSymbol = symbolO;
         } else {
             this.currentSymbol = symbolX;
@@ -41,6 +42,17 @@ public class Game implements Serializable {
 
     public String getLooser() {
         return this.looser;
+    }
+
+    public void setWinner(String currentSymbol) {
+
+        this.winner = currentSymbol;
+        if (currentSymbol.equals(symbolX)) {
+            this.looser = symbolO;
+        } else {
+            this.looser = symbolX;
+        }
+
     }
 
     public boolean checkWin(String currentSymbol) {
