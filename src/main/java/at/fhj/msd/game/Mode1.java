@@ -2,6 +2,9 @@ package at.fhj.msd.game;
 
 import java.io.IOException;
 import java.net.URL;
+
+import java.text.ChoiceFormat;
+import java.util.EventListener;
 import java.util.ResourceBundle;
 
 import at.fhj.msd.client.Client;
@@ -9,7 +12,11 @@ import at.fhj.msd.controller.Menu;
 import at.fhj.msd.controller.SignUp;
 import at.fhj.msd.model.Player;
 import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
+import javafx.collections.ListChangeListener.Change;
 import javafx.event.ActionEvent;
+import javafx.event.Event;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
@@ -17,7 +24,8 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.CheckBox;
+
+import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.AnchorPane;
@@ -29,6 +37,7 @@ public class Mode1 implements Initializable {
     private Client client;
     private Player player;
     private Session session;
+    private MoveStrategy moveStrategy;
 
     public void setClient(Client client) {
         this.client = client;
@@ -63,7 +72,7 @@ public class Mode1 implements Initializable {
             lblCurrentStreak, lblLongestStreak;
 
     @FXML
-    private CheckBox cbDifficulties;
+    private ChoiceBox<String> cbDifficulties;
 
     private Button[][] btnArray = new Button[3][3];
 
@@ -89,7 +98,117 @@ public class Mode1 implements Initializable {
         btnArray[2][1] = btn21;
         btnArray[2][2] = btn22;
 
+        initializeNewGame();
+
+        cbDifficulties.getItems().addAll("Easy", "Medium", "Hard");
+        cbDifficulties.setValue("Easy");
+
+        cbDifficulties.valueProperty().addListener(new ChangeListener<String>() {
+
+            @Override
+            public void changed(ObservableValue<? extends String> observable, String oldValue, String newValue) {
+                restartGame(null);
+            }
+
+        });
+
+    }
+
+    public void initializeNewGame() {
+
+        System.out.println("Initializing new game...");
+
         game = new Game(this.btnArray);
+
+        if (game.start() == 0) {
+            GamePlayer gamePlayer1 = new GamePlayer(this.player, "X", null, true);
+
+            MoveStrategy easyMove = new EasyMove();
+            this.moveStrategy = easyMove;
+
+            GamePlayer gamePlayer2 = new GamePlayer(null, "O", easyMove, false);
+
+            game.setGamePlayer(gamePlayer1, gamePlayer2);
+            System.out.println("Player will start with symbol: X!");
+            game.currentPlayer = gamePlayer1;
+
+        } else {
+            GamePlayer gamePlayer1 = new GamePlayer(this.player, "X", null, false);
+
+            MoveStrategy easyMove = new EasyMove();
+            this.moveStrategy = easyMove;
+
+            GamePlayer gamePlayer2 = new GamePlayer(null, "O", easyMove, true);
+
+            game.setGamePlayer(gamePlayer1, gamePlayer2);
+
+            game.currentPlayer = gamePlayer2;
+
+            disableButtons();
+
+            sleep(() -> {
+
+                enableButtons();
+
+            }, easyMove);
+
+        }
+    }
+
+    public void sleep(Runnable afterDelay, MoveStrategy moveStrategy) {
+
+        System.out.println("Simulating UI freeze with new thread... Starting new thread...");
+
+        new Thread(() -> {
+            try {
+                Thread.sleep(3000);
+            } catch (InterruptedException e) {
+
+                e.printStackTrace();
+
+            }
+
+            Platform.runLater(() -> {
+                afterDelay.run();
+                moveStrategy.makeMove(btnArray);
+            });
+
+        }).start();
+
+    }
+
+    public void update(ActionEvent event) {
+
+        Button btn = (Button) event.getSource();
+
+        if (!btn.getText().isEmpty()) {
+            System.out.println("There is already a symbol set");
+            return;
+        }
+
+        GamePlayer gamePlayer = game.currentPlayer;
+        String currentSymbol = game.currentPlayer.getSymbol();
+
+        btn.setText(currentSymbol);
+
+        game.updateGame();
+        checkGameStatus(currentSymbol);
+
+        if (game.isWin == true || game.isTie == true) {
+            System.out.println("Game won or tie!");
+            System.out.println(game.isTie);
+            System.out.println(game.isWin);
+            return;
+        }
+
+        if (gamePlayer.getMoveStrategy() == null) {
+            disableButtons();
+            sleep(() -> {
+
+                enableButtons();
+
+            }, this.moveStrategy);
+        }
 
     }
 
@@ -119,134 +238,8 @@ public class Mode1 implements Initializable {
 
         session = new Session();
 
-        lblPlayer.setText(player.getName());
+        lblPlayer.setText(player.getName() + " (X)");
         lblPlayerScore.setText("0");
-    }
-
-    public void setBtn00(ActionEvent event) {
-
-        if (!btn00.getText().isEmpty()) {
-            System.out.println("There is already a symbol, not possible to set one here");
-            return;
-        }
-
-        String currentSymbol = game.getCurrentSymbol();
-        btn00.setText(currentSymbol);
-        checkGameStatus(currentSymbol);
-        game.setCurrentSymbol();
-
-    }
-
-    public void setBtn01(ActionEvent event) {
-
-        if (!btn01.getText().isEmpty()) {
-            System.out.println("There is already a symbol, not possible to set one here");
-            return;
-        }
-
-        String currentSymbol = game.getCurrentSymbol();
-        btn01.setText(currentSymbol);
-        checkGameStatus(currentSymbol);
-        game.setCurrentSymbol();
-
-    }
-
-    public void setBtn02(ActionEvent event) {
-
-        if (!btn02.getText().isEmpty()) {
-            System.out.println("There is already a symbol, not possible to set one here");
-            return;
-        }
-
-        String currentSymbol = game.getCurrentSymbol();
-        btn02.setText(currentSymbol);
-        checkGameStatus(currentSymbol);
-        game.setCurrentSymbol();
-
-    }
-
-    public void setBtn10(ActionEvent event) {
-
-        if (!btn10.getText().isEmpty()) {
-            System.out.println("There is already a symbol, not possible to set one here");
-            return;
-        }
-
-        String currentSymbol = game.getCurrentSymbol();
-        btn10.setText(currentSymbol);
-        checkGameStatus(currentSymbol);
-        game.setCurrentSymbol();
-
-    }
-
-    public void setBtn11(ActionEvent event) {
-
-        if (!btn11.getText().isEmpty()) {
-            System.out.println("There is already a symbol, not possible to set one here");
-            return;
-        }
-
-        String currentSymbol = game.getCurrentSymbol();
-        btn11.setText(currentSymbol);
-        checkGameStatus(currentSymbol);
-        game.setCurrentSymbol();
-
-    }
-
-    public void setBtn12(ActionEvent event) {
-
-        if (!btn12.getText().isEmpty()) {
-            System.out.println("There is already a symbol, not possible to set one here");
-            return;
-        }
-
-        String currentSymbol = game.getCurrentSymbol();
-        btn12.setText(currentSymbol);
-        checkGameStatus(currentSymbol);
-        game.setCurrentSymbol();
-
-    }
-
-    public void setBtn20(ActionEvent event) {
-
-        if (!btn20.getText().isEmpty()) {
-            System.out.println("There is already a symbol, not possible to set one here");
-            return;
-        }
-
-        String currentSymbol = game.getCurrentSymbol();
-        btn20.setText(currentSymbol);
-        checkGameStatus(currentSymbol);
-        game.setCurrentSymbol();
-
-    }
-
-    public void setBtn21(ActionEvent event) {
-
-        if (!btn21.getText().isEmpty()) {
-            System.out.println("There is already a symbol, not possible to set one here");
-            return;
-        }
-
-        String currentSymbol = game.getCurrentSymbol();
-        btn21.setText(currentSymbol);
-        checkGameStatus(currentSymbol);
-        game.setCurrentSymbol();
-
-    }
-
-    public void setBtn22(ActionEvent event) {
-
-        if (!btn22.getText().isEmpty()) {
-            System.out.println("There is already a symbol, not possible to set one here");
-            return;
-        }
-
-        String currentSymbol = game.getCurrentSymbol();
-        btn22.setText(currentSymbol);
-        checkGameStatus(currentSymbol);
-        game.setCurrentSymbol();
-
     }
 
     public void disableButtons() {
@@ -265,23 +258,11 @@ public class Mode1 implements Initializable {
         }
     }
 
-    /**
-     * This method helps to restart in a clean way.
-     * 
-     * If there is a winner, or a tie, we will set all button contents to "", since
-     * the game is finished.
-     * --> We will include the finished game into session
-     * If there is no winner, nor a tie, we will also set all button contents to "".
-     * --> But in this case we will not include game in to session, just restart it!
-     * 
-     * @param event
-     */
-
     public void restartGame(ActionEvent event) {
 
         enableButtons();
 
-        if (game.getWinner().equals("X") || game.getWinner().equals("O") || game.checkTie()) {
+        if (game.isWin == true || game.isTie == true) {
             System.out.println("Current game status is either a win by X or O e.g. a Tie!");
             for (int i = 0; i < btnArray.length; i++) {
                 for (int j = 0; j < btnArray[i].length; j++) {
@@ -290,8 +271,7 @@ public class Mode1 implements Initializable {
             }
 
             session.addGame(game);
-
-            game = new Game(btnArray);
+            initializeNewGame();
             return;
         }
 
@@ -301,8 +281,8 @@ public class Mode1 implements Initializable {
             }
         }
 
-        game = new Game(btnArray);
         System.out.println("---------------------------------------------------------------");
+        initializeNewGame();
 
     }
 
@@ -334,9 +314,8 @@ public class Mode1 implements Initializable {
     public void checkGameStatus(String currentSymbol) {
 
         enableButtons(); // To ensure that game.checkWin() works properly
-        if (game.checkWin(currentSymbol)) {
+        if (game.isWin) {
 
-            game.setWinner(currentSymbol);
             disableButtons();
 
             setScoreOnRightLabel(currentSymbol);
@@ -350,9 +329,8 @@ public class Mode1 implements Initializable {
 
         }
 
-        if (game.checkTie()) {
-            game.setWinner("TIE");
-            System.out.println("It's a Tie!");
+        if (game.isTie) {
+
             disableButtons();
             setScore(lblTieScore);
 

@@ -28,19 +28,19 @@
          </rowConstraints>
          <children>
             <!-- Row 0 -->
-            <Button fx:id="btn00" onAction="#setBtn00" prefHeight="195.0" prefWidth="244.0" styleClass="button row-0 col-0" GridPane.columnIndex="0" GridPane.rowIndex="0" />
-            <Button fx:id="btn01" onAction="#setBtn01" prefHeight="188.0" prefWidth="222.0" styleClass="button row-0 col-1" GridPane.columnIndex="1" GridPane.rowIndex="0" />
-            <Button fx:id="btn02" onAction="#setBtn02" prefHeight="156.0" prefWidth="201.0" styleClass="button row-0 col-2" GridPane.columnIndex="2" GridPane.rowIndex="0" />
+            <Button fx:id="btn00" onAction="#update" prefHeight="195.0" prefWidth="244.0" styleClass="button row-0 col-0" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+            <Button fx:id="btn01" onAction="#update" prefHeight="188.0" prefWidth="222.0" styleClass="button row-0 col-1" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+            <Button fx:id="btn02" onAction="#update" prefHeight="156.0" prefWidth="201.0" styleClass="button row-0 col-2" GridPane.columnIndex="2" GridPane.rowIndex="0" />
 
             <!-- Row 1 -->
-            <Button fx:id="btn10" onAction="#setBtn10" prefHeight="184.0" prefWidth="219.0" styleClass="button row-1 col-0" GridPane.columnIndex="0" GridPane.rowIndex="1" />
-            <Button fx:id="btn11" onAction="#setBtn11" prefHeight="173.0" prefWidth="233.0" styleClass="button row-1 col-1" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-            <Button fx:id="btn12" onAction="#setBtn12" prefHeight="170.0" prefWidth="205.0" styleClass="button row-1 col-2" GridPane.columnIndex="2" GridPane.rowIndex="1" />
+            <Button fx:id="btn10" onAction="#update" prefHeight="184.0" prefWidth="219.0" styleClass="button row-1 col-0" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+            <Button fx:id="btn11" onAction="#update" prefHeight="173.0" prefWidth="233.0" styleClass="button row-1 col-1" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+            <Button fx:id="btn12" onAction="#update" prefHeight="170.0" prefWidth="205.0" styleClass="button row-1 col-2" GridPane.columnIndex="2" GridPane.rowIndex="1" />
 
             <!-- Row 2 -->
-            <Button fx:id="btn20" onAction="#setBtn20" prefHeight="181.0" prefWidth="216.0" styleClass="button row-2 col-0" GridPane.columnIndex="0" GridPane.rowIndex="2" />
-            <Button fx:id="btn21" onAction="#setBtn21" prefHeight="178.0" prefWidth="227.0" styleClass="button row-2 col-1" GridPane.columnIndex="1" GridPane.rowIndex="2" />
-            <Button fx:id="btn22" onAction="#setBtn22" prefHeight="171.0" prefWidth="228.0" styleClass="button row-2 col-2" GridPane.columnIndex="2" GridPane.rowIndex="2" />
+            <Button fx:id="btn20" onAction="#update" prefHeight="181.0" prefWidth="216.0" styleClass="button row-2 col-0" GridPane.columnIndex="0" GridPane.rowIndex="2" />
+            <Button fx:id="btn21" onAction="#update" prefHeight="178.0" prefWidth="227.0" styleClass="button row-2 col-1" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+            <Button fx:id="btn22" onAction="#update" prefHeight="171.0" prefWidth="228.0" styleClass="button row-2 col-2" GridPane.columnIndex="2" GridPane.rowIndex="2" />
          </children>
       </GridPane>
       <Button fx:id="btnRestart" layoutX="304.0" layoutY="611.0" mnemonicParsing="false" onAction="#restartGame" prefHeight="75.0" prefWidth="193.0" styleClass="restart-button" text="Restart Game" />
@@ -53,7 +53,7 @@
          <children>
             <VBox alignment="TOP_CENTER" prefHeight="131.0" prefWidth="153.0">
                <children>
-                  <Label fx:id="lblPlayer" alignment="CENTER" prefHeight="51.0" prefWidth="75.0" text="Label">
+                  <Label fx:id="lblPlayer" alignment="CENTER" prefHeight="51.0" prefWidth="135.0" text="Label">
                      <font>
                         <Font size="25.0" />
                      </font>
@@ -81,7 +81,7 @@
             </VBox>
             <VBox alignment="TOP_CENTER" prefHeight="131.0" prefWidth="153.0">
                <children>
-                  <Label alignment="CENTER" prefHeight="51.0" prefWidth="75.0" text="Robot">
+                  <Label alignment="CENTER" prefHeight="51.0" prefWidth="115.0" text="Robot (O)">
                      <font>
                         <Font size="25.0" />
                      </font>
@@ -91,7 +91,7 @@
                         <Font size="14.0" />
                      </font>
                   </Label>
-                  <ChoiceBox fx:id="cbDifficulty" prefHeight="17.0" prefWidth="100.0" styleClass="choice-box" />
+                  <ChoiceBox id="myChoiceBox" fx:id="cbDifficulties" prefHeight="26.0" prefWidth="142.0" />
                </children>
             </VBox>
          </children>

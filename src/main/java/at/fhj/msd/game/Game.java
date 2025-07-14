@@ -7,55 +7,71 @@ import javafx.scene.control.Button;
 
 public class Game implements Serializable {
 
-    private String symbolX;
-    private String symbolO;
-    private String currentSymbol;
+    private GamePlayer gamePlayer1;
+    private GamePlayer gamePlayer2;
+
+    public GamePlayer currentPlayer;
     private Button[][] btnArray;
-    private String winner;
-    private String looser;
+
+    public boolean isWin;
+    public boolean isTie;
+    private GamePlayer winner;
+    private GamePlayer looser;
 
     public Game(Button[][] btnArray) {
-        this.symbolX = "X";
-        this.symbolO = "O";
-        this.currentSymbol = symbolX;
         this.btnArray = btnArray;
-        this.winner = "None";
-        this.looser = "None";
+        this.winner = null;
+        this.looser = null;
 
     }
 
-    public String getCurrentSymbol() {
-        return this.currentSymbol;
+    public int start() {
+        Random rnd = new Random();
+        return rnd.nextInt(2);
     }
 
-    public void setCurrentSymbol() {
-        if (this.currentSymbol.equals(symbolX)) {
-            this.currentSymbol = symbolO;
-        } else {
-            this.currentSymbol = symbolX;
-        }
-    }
-
-    public String getWinner() {
+    public GamePlayer getWinner() {
         return this.winner;
     }
 
-    public String getLooser() {
+    public GamePlayer getLooser() {
         return this.looser;
     }
 
-    public void setWinner(String currentSymbol) {
+    public void setWinner(GamePlayer gamePlayer) {
 
-        this.winner = currentSymbol;
-        if (currentSymbol.equals(symbolX)) {
-            this.looser = symbolO;
+        if (gamePlayer == null) {
+            this.winner = null;
+            this.looser = null;
+        }
+
+        this.winner = gamePlayer;
+        if (this.gamePlayer1.equals(gamePlayer)) {
+            this.looser = this.gamePlayer2;
         } else {
-            this.looser = symbolX;
+            this.looser = this.gamePlayer1;
+        }
+    }
+
+    public void setGamePlayer(GamePlayer gamePlayer1, GamePlayer gamePlayer2) {
+        this.gamePlayer1 = gamePlayer1;
+        this.gamePlayer2 = gamePlayer2;
+    }
+
+    public void setNewTurns() {
+        if (this.gamePlayer1.getMyTurn()) {
+            this.gamePlayer1.setMyTurn(false);
+            this.gamePlayer2.setMyTurn(true);
+            this.currentPlayer = this.gamePlayer2;
+        } else {
+            this.gamePlayer1.setMyTurn(true);
+            this.currentPlayer = this.gamePlayer1;
+            this.gamePlayer2.setMyTurn(false);
         }
 
     }
 
-    public boolean checkWin(String currentSymbol) {
+    public boolean checkWin(GamePlayer gamePlayer) {
 
         int[][][] solution = {
                 // row 0
@@ -108,26 +124,22 @@ public class Game implements Serializable {
                 }
 
         };
-
         boolean win = true;
         for (int i = 0; i < solution.length; i++) {
             win = true;
             for (int j = 0; j < solution[i].length; j++) {
                 int row = solution[i][j][0];
                 int column = solution[i][j][1];
-                if (!btnArray[row][column].getText().equals(this.currentSymbol)) {
+                if (!btnArray[row][column].getText().equals(gamePlayer.getSymbol())) {
                     win = false;
+                    this.isWin = false;
                 }
 
             }
             if (win) {
-                this.winner = currentSymbol;
-                if (currentSymbol.equals(symbolX)) {
-                    this.looser = symbolO;
-                } else {
-                    this.looser = symbolX;
-                }
-
+                this.isWin = true;
+                this.isTie = false;
+                this.setWinner(gamePlayer);
                 return win;
             }
 
@@ -142,11 +154,35 @@ public class Game implements Serializable {
             for (int j = 0; j < btnArray[i].length; j++) {
                 if (btnArray[i][j].getText().isEmpty()) {
                     tie = false;
+                    this.isTie = false;
                 }
             }
+
+        }
+        if (tie) {
+            this.isWin = false;
+            this.isTie = true;
+            this.setWinner(null);
         }
 
         return tie;
+
+    }
+
+    public void updateGame() {
+
+        System.out.println("Real Player was called!");
+
+        if (this.checkWin(this.currentPlayer)) {
+            this.setWinner(this.currentPlayer);
+
+        }
+
+        else if (this.checkTie()) {
+            this.setWinner(null);
+        }
+
+        this.setNewTurns();
 
     }
 
