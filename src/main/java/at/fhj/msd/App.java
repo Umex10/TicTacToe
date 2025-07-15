@@ -5,6 +5,7 @@ import java.io.IOException;
 import at.fhj.msd.client.Client;
 import at.fhj.msd.controller.Login;
 import at.fhj.msd.controller.SignUp;
+import at.fhj.msd.util.SceneManager;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
@@ -27,6 +28,9 @@ public class App extends Application {
 
         Parent root = loader.load();
 
+        Scene scene = new Scene(root);
+        scene.getStylesheets().add(getClass().getResource("/styles/login.css").toExternalForm());
+
         Login controllerLogin = loader.getController();
 
         new Thread(() -> {
@@ -35,6 +39,10 @@ public class App extends Application {
                 Platform.runLater(() -> {
 
                     controllerLogin.setClient(client);
+                    SceneManager sceneManager = new SceneManager(stage, scene, client);
+                    sceneManager.setPlayer(null);
+                    sceneManager.setSession(null);
+                    controllerLogin.setSceneManager(sceneManager);
 
                 });
 
@@ -44,8 +52,6 @@ public class App extends Application {
             }
         }).start();
 
-        Scene scene = new Scene(root);
-        scene.getStylesheets().add(getClass().getResource("/styles/login.css").toExternalForm());
         stage.setTitle("TicTacToe");
         stage.setScene(scene);
         stage.show();

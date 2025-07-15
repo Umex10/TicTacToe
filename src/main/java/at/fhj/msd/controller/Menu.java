@@ -7,8 +7,11 @@ import java.util.ResourceBundle;
 import at.fhj.msd.client.Client;
 import at.fhj.msd.game.Mode1;
 import at.fhj.msd.game.Mode2;
+import at.fhj.msd.game.Session;
 import at.fhj.msd.model.Player;
 import at.fhj.msd.model.SignUpObject;
+import at.fhj.msd.util.InitializableWithData;
+import at.fhj.msd.util.SceneManager;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -20,13 +23,18 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
+import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
-public class Menu implements Initializable {
+public class Menu implements Initializable, InitializableWithData {
 
     private Client client;
     private Player player;
+    private Session session;
+    private Parent menuRoot;
+    private Parent moed1Root;
+    private SceneManager sceneManager;
 
     public void setClient(Client client) {
         this.client = client;
@@ -36,7 +44,21 @@ public class Menu implements Initializable {
         this.player = player;
     }
 
+    public void setSession(Session session) {
+        this.session = session;
+    }
+
+    public void setRoot(Parent root) {
+        this.root = root;
+        this.menuRoot = root;
+    }
+
+    public void setSceneManager(SceneManager sceneManager) {
+        this.sceneManager = sceneManager;
+    }
+
     private Parent root;
+
     private Stage stage;
     private Scene scene;
 
@@ -62,37 +84,23 @@ public class Menu implements Initializable {
 
     }
 
+    @Override
+    public void initData(Client client, Player player, Session session, SceneManager sceneManager) {
+        this.client = client;
+        this.player = player;
+        this.session = session;
+        this.sceneManager = sceneManager;
+        session = new Session();
+        this.sceneManager.setSession(session);
+    }
+
     public void switchToMode1(ActionEvent event) throws IOException {
 
-        FXMLLoader loader = new FXMLLoader(getClass().getResource("/layouts/mode1.fxml"));
-        root = loader.load();
-        Platform.runLater(() -> root.requestFocus());
-        Mode1 controllerMode1 = loader.getController();
-       // controllerMode1.setClient(this.client);
-       // controllerMode1.setPlayer(this.player);
-        controllerMode1.initData(client, player);
-        
-        
-        stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-        scene = new Scene(root);
-        scene.getStylesheets().add(getClass().getResource("/styles/mode1.css").toExternalForm());
-        stage.setScene(scene);
-        stage.show();
-
+        sceneManager.switchTo("/layouts/mode1.fxml", "/styles/mode1.css", 781, 920);
     }
 
     public void switchToMode2(ActionEvent event) throws IOException {
-        FXMLLoader loader = new FXMLLoader(getClass().getResource("/layouts/mode2.fxml"));
-        root = loader.load();
-        Platform.runLater(() -> root.requestFocus());
-        Mode2 controllerMode2 = loader.getController();
-        controllerMode2.setClient(this.client);
-        controllerMode2.setPlayer(this.player);
-        stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-        scene = new Scene(root);
-        scene.getStylesheets().add(getClass().getResource("/styles/mode2.css").toExternalForm());
-        stage.setScene(scene);
-        stage.show();
+        sceneManager.switchTo("/layouts/mode2.fxml", "/styles/mode2.css", 600, 295);
     }
 
 }

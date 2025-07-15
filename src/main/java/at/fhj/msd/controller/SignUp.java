@@ -8,9 +8,11 @@ import java.util.Random;
 import java.util.ResourceBundle;
 
 import at.fhj.msd.client.Client;
+import at.fhj.msd.game.Session;
 import at.fhj.msd.model.Player;
 import at.fhj.msd.model.SignUpObject;
-
+import at.fhj.msd.util.InitializableWithData;
+import at.fhj.msd.util.SceneManager;
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
@@ -33,13 +35,19 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
 
-public class SignUp implements Initializable {
+public class SignUp implements Initializable, InitializableWithData {
 
     private Client client;
     private Player player;
+    private Session session;
+    private SceneManager sceneManager;
 
     public void setClient(Client client) {
         this.client = client;
+    }
+
+    public void setSceneManager(SceneManager sceneManager) {
+        this.sceneManager = sceneManager;
     }
 
     private Parent root;
@@ -125,35 +133,21 @@ public class SignUp implements Initializable {
 
     }
 
+
+    @Override
+    public void initData(Client client, Player player, Session session, SceneManager sceneManager) {
+        this.client = client;
+        this.player = player;
+        this.session = session;
+        this.sceneManager = sceneManager;
+    }
+
     public void switchToLogin(MouseEvent event) throws IOException {
-        FXMLLoader loader = new FXMLLoader(getClass().getResource("/layouts/login.fxml"));
-        root = loader.load();
-        Platform.runLater(() -> root.requestFocus());
-
-        Login controllerLogin = loader.getController();
-        controllerLogin.setClient(this.client);
-
-        stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-        scene = new Scene(root);
-        scene.getStylesheets().add(getClass().getResource("/styles/login.css").toExternalForm());
-        stage.setScene(scene);
-        stage.show();
+        sceneManager.switchTo("/layouts/login.fxml", "/styles/login.css", 400, 400);
     }
 
     public void switchToMenu() throws IOException {
-        FXMLLoader loader = new FXMLLoader(getClass().getResource("/layouts/menu.fxml"));
-        root = loader.load();
-        Platform.runLater(() -> root.requestFocus());
-
-        Menu controllerMenu = loader.getController();
-
-        controllerMenu.setClient(this.client);
-        controllerMenu.setPlayer(this.player);
-        stage = (Stage) (txtEmail.getScene().getWindow());
-        scene = new Scene(root);
-        scene.getStylesheets().add(getClass().getResource("/styles/menu.css").toExternalForm());
-        stage.setScene(scene);
-        stage.show();
+        sceneManager.switchTo("/layouts/menu.fxml", "/styles/menu.css", 600, 350);
     }
 
     public void sendDetails(ActionEvent event) throws Exception {
@@ -191,6 +185,7 @@ public class SignUp implements Initializable {
                     .add(getClass().getResource("/styles/alert-style.css").toExternalForm());
             alert.showAndWait();
             player = client.getPlayer();
+            sceneManager.setPlayer(player);
             switchToMenu();
         }
 

@@ -6,11 +6,15 @@ import java.net.URL;
 import java.text.ChoiceFormat;
 import java.util.EventListener;
 import java.util.ResourceBundle;
+import java.util.Timer;
+import java.util.TimerTask;
 
 import at.fhj.msd.client.Client;
 import at.fhj.msd.controller.Menu;
 import at.fhj.msd.controller.SignUp;
 import at.fhj.msd.model.Player;
+import at.fhj.msd.util.InitializableWithData;
+import at.fhj.msd.util.SceneManager;
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
@@ -32,12 +36,15 @@ import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.GridPane;
 import javafx.stage.Stage;
 
-public class Mode1 implements Initializable {
+public class Mode1 implements Initializable, InitializableWithData {
 
     private Client client;
     private Player player;
     private Session session;
     private MoveStrategy moveStrategy;
+    private Parent menuRoot;
+
+    private SceneManager sceneManager;
 
     public void setClient(Client client) {
         this.client = client;
@@ -54,8 +61,9 @@ public class Mode1 implements Initializable {
     private Parent root;
     private Stage stage;
     private Scene scene;
-
     private Game game;
+    private Thread countdownThread;
+    private volatile boolean stopTimer = false;
 
     @FXML
     GridPane gpBoard;
@@ -69,7 +77,8 @@ public class Mode1 implements Initializable {
     @FXML
     private Label lblPlayer, lblPlayerScore, lblTieScore,
             lblRobotScore,
-            lblCurrentStreak, lblLongestStreak;
+            lblCurrentStreak, lblLongestStreak, lblTurn,
+            lblTimer;
 
     @FXML
     private ChoiceBox<String> cbDifficulties;
@@ -114,6 +123,25 @@ public class Mode1 implements Initializable {
 
     }
 
+    @Override
+    public void initData(Client client, Player player, Session session, SceneManager sceneManager) {
+        this.client = client;
+        this.player = player;
+        this.session = session;
+        this.sceneManager = sceneManager;
+
+        lblPlayer.setText(player.getName() + " (X)");
+        lblPlayerScore.setText("0");
+    }
+
+    public void switchToMenu(MouseEvent event) throws IOException {
+
+        sceneManager.switchTo("/layouts/menu.fxml", "/styles/menu.css", 600, 350);
+    }
+    // I have to call this method instead of the setter, to ensure loading before
+    // initialize
+    // Therefore Player could be null that way
+
     public void initializeNewGame() {
 
         System.out.println("Initializing new game...");
@@ -129,8 +157,8 @@ public class Mode1 implements Initializable {
             GamePlayer gamePlayer2 = new GamePlayer(null, "O", easyMove, false);
 
             game.setGamePlayer(gamePlayer1, gamePlayer2);
-            System.out.println("Player will start with symbol: X!");
             game.currentPlayer = gamePlayer1;
+            lblTurn.setText("It's X's turn");
 
         } else {
             GamePlayer gamePlayer1 = new GamePlayer(this.player, "X", null, false);
@@ -143,6 +171,7 @@ public class Mode1 implements Initializable {
             game.setGamePlayer(gamePlayer1, gamePlayer2);
 
             game.currentPlayer = gamePlayer2;
+            lblTurn.setText("It's O's turn");
 
             disableButtons();
 
@@ -153,6 +182,7 @@ public class Mode1 implements Initializable {
             }, easyMove);
 
         }
+        timer();
     }
 
     public void sleep(Runnable afterDelay, MoveStrategy moveStrategy) {
@@ -177,22 +207,63 @@ public class Mode1 implements Initializable {
 
     }
 
-    public void update(ActionEvent event) {
+    public void timer() {
 
-        Button btn = (Button) event.getSource();
+        stopTimer = false;
 
-        if (!btn.getText().isEmpty()) {
-            System.out.println("There is already a symbol set");
-            return;
+        countdownThread = new Thread(() -> {
+            for (int i = 10; i >= 0; i--) {
+                if (Thread.currentThread().isInterrupted() || stopTimer) {
+                    return;
+                }
+                final int current = i;
+                Platform.runLater(() -> {
+
+                    lblTimer.setText(Integer.toString(current));
+
+                    if (current == 0) {
+
+                        update(null);
+                    }
+                });
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                    return;
+                }
+            }
+        });
+        countdownThread.start();
+
+    }
+
+    public void stopTimer() {
+        stopTimer = true;
+        if (countdownThread != null) {
+            countdownThread.interrupt();
         }
+    }
+
+    public void update(ActionEvent event) {
 
         GamePlayer gamePlayer = game.currentPlayer;
         String currentSymbol = game.currentPlayer.getSymbol();
 
-        btn.setText(currentSymbol);
+        if (event != null) {
+            Button btn = (Button) event.getSource();
 
+            if (!btn.getText().isEmpty()) {
+                System.out.println("There is already a symbol set");
+                return;
+            }
+
+            btn.setText(currentSymbol);
+        }
         game.updateGame();
         checkGameStatus(currentSymbol);
+
+        stopTimer();
 
         if (game.isWin == true || game.isTie == true) {
             System.out.println("Game won or tie!");
@@ -200,6 +271,9 @@ public class Mode1 implements Initializable {
             System.out.println(game.isWin);
             return;
         }
+
+        timer();
+        lblTurn.setText("It's " + game.currentPlayer.getSymbol() + "'s turn");
 
         if (gamePlayer.getMoveStrategy() == null) {
             disableButtons();
@@ -210,36 +284,6 @@ public class Mode1 implements Initializable {
             }, this.moveStrategy);
         }
 
-    }
-
-    public void switchToMenu(MouseEvent event) throws IOException {
-
-        FXMLLoader loader = new FXMLLoader(getClass().getResource("/layouts/menu.fxml"));
-        root = loader.load();
-        Platform.runLater(() -> root.requestFocus());
-        Menu controllerMenu = loader.getController();
-        controllerMenu.setClient(this.client);
-        controllerMenu.setPlayer(player);
-        stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-        scene = new Scene(root);
-        scene.getStylesheets().add(getClass().getResource("/styles/menu.css").toExternalForm());
-        stage.setScene(scene);
-        stage.show();
-
-    }
-
-    // I have to call this method instead of the setter, to ensure loading before
-    // initialize
-    // Therefore Player could be null that way
-
-    public void initData(Client client, Player player) {
-        this.client = client;
-        this.player = player;
-
-        session = new Session();
-
-        lblPlayer.setText(player.getName() + " (X)");
-        lblPlayerScore.setText("0");
     }
 
     public void disableButtons() {
@@ -272,6 +316,7 @@ public class Mode1 implements Initializable {
 
             session.addGame(game);
             initializeNewGame();
+
             return;
         }
 
@@ -316,6 +361,7 @@ public class Mode1 implements Initializable {
         enableButtons(); // To ensure that game.checkWin() works properly
         if (game.isWin) {
 
+            lblTurn.setText("Game Finished! " + game.getWinner().getSymbol() + " has WON!");
             disableButtons();
 
             setScoreOnRightLabel(currentSymbol);
@@ -331,6 +377,7 @@ public class Mode1 implements Initializable {
 
         if (game.isTie) {
 
+            lblTurn.setText("Game Finished! It's a TIE!");
             disableButtons();
             setScore(lblTieScore);
 

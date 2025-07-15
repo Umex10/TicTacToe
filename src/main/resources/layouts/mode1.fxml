@@ -13,9 +13,9 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<AnchorPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="848.0" prefWidth="800.0" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="at.fhj.msd.game.Mode1">
+<AnchorPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="871.0" prefWidth="781.0" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="at.fhj.msd.game.Mode1">
    <children>
-      <GridPane fx:id="gpBoard" gridLinesVisible="true" layoutX="173.0" layoutY="73.0" prefHeight="394.0" prefWidth="455.0" styleClass="grid-pane">
+      <GridPane fx:id="gpBoard" gridLinesVisible="true" layoutX="174.0" layoutY="117.0" prefHeight="394.0" prefWidth="455.0" styleClass="grid-pane">
          <columnConstraints>
             <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
             <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
@@ -43,24 +43,24 @@
             <Button fx:id="btn22" onAction="#update" prefHeight="171.0" prefWidth="228.0" styleClass="button row-2 col-2" GridPane.columnIndex="2" GridPane.rowIndex="2" />
          </children>
       </GridPane>
-      <Button fx:id="btnRestart" layoutX="304.0" layoutY="611.0" mnemonicParsing="false" onAction="#restartGame" prefHeight="75.0" prefWidth="193.0" styleClass="restart-button" text="Restart Game" />
+      <Button fx:id="btnRestart" layoutX="304.0" layoutY="669.0" mnemonicParsing="false" onAction="#restartGame" prefHeight="75.0" prefWidth="193.0" styleClass="restart-button" text="Restart Game" />
       <ImageView fx:id="imgView" fitHeight="57.0" fitWidth="75.0" layoutX="5.0" onMouseClicked="#switchToMenu" pickOnBounds="true" preserveRatio="true">
          <image>
             <Image url="@../images/return.png" />
          </image>
       </ImageView>
-      <HBox alignment="CENTER" layoutX="173.0" layoutY="467.0" prefHeight="131.0" prefWidth="455.0">
+      <HBox alignment="CENTER" layoutX="172.0" layoutY="511.0" prefHeight="131.0" prefWidth="458.0">
          <children>
-            <VBox alignment="TOP_CENTER" prefHeight="131.0" prefWidth="153.0">
+            <VBox alignment="TOP_CENTER" prefHeight="131.0" prefWidth="155.0">
                <children>
                   <Label fx:id="lblPlayer" alignment="CENTER" prefHeight="51.0" prefWidth="135.0" text="Label">
                      <font>
                         <Font size="25.0" />
                      </font>
                   </Label>
-                  <Label fx:id="lblPlayerScore" alignment="CENTER" prefHeight="36.0" prefWidth="42.0" text="Label">
+                  <Label fx:id="lblPlayerScore" alignment="CENTER" prefHeight="36.0" prefWidth="61.0" text="Label">
                      <font>
-                        <Font size="14.0" />
+                        <Font size="20.0" />
                      </font>
                   </Label>
                </children>
@@ -72,31 +72,35 @@
                         <Font size="25.0" />
                      </font>
                   </Label>
-                  <Label fx:id="lblTieScore" alignment="CENTER" prefHeight="36.0" prefWidth="42.0" text="Label">
+                  <Label fx:id="lblTieScore" alignment="CENTER" prefHeight="36.0" prefWidth="88.0" text="Label">
                      <font>
-                        <Font size="14.0" />
+                        <Font size="20.0" />
                      </font>
                   </Label>
                </children>
             </VBox>
-            <VBox alignment="TOP_CENTER" prefHeight="131.0" prefWidth="153.0">
+            <VBox alignment="TOP_CENTER" prefHeight="110.0" prefWidth="151.0">
                <children>
                   <Label alignment="CENTER" prefHeight="51.0" prefWidth="115.0" text="Robot (O)">
                      <font>
                         <Font size="25.0" />
                      </font>
                   </Label>
-                  <Label fx:id="lblRobotScore" alignment="CENTER" prefHeight="36.0" prefWidth="42.0" text="Label">
+                  <Label fx:id="lblRobotScore" alignment="CENTER" prefHeight="36.0" prefWidth="79.0" text="Label">
                      <font>
-                        <Font size="14.0" />
+                        <Font size="20.0" />
                      </font>
                   </Label>
-                  <ChoiceBox id="myChoiceBox" fx:id="cbDifficulties" prefHeight="26.0" prefWidth="142.0" />
                </children>
             </VBox>
          </children>
       </HBox>
-      <HBox layoutX="74.0" layoutY="701.0" prefHeight="100.0" prefWidth="653.0">
+      <VBox layoutX="486.0" layoutY="606.0" prefHeight="57.0" prefWidth="135.0">
+         <children>
+            <ChoiceBox id="myChoiceBox" fx:id="cbDifficulties" prefHeight="26.0" prefWidth="142.0" />
+         </children>
+      </VBox>
+      <HBox layoutX="74.0" layoutY="748.0" prefHeight="100.0" prefWidth="653.0">
          <children>
             <VBox alignment="CENTER" prefHeight="100.0" prefWidth="329.0">
                <children>
@@ -128,5 +132,20 @@
             </VBox>
          </children>
       </HBox>
+      <Label fx:id="lblTurn" alignment="CENTER" layoutX="2.0" layoutY="57.0" prefHeight="49.0" prefWidth="800.0">
+         <font>
+            <Font size="34.0" />
+         </font>
+      </Label>
+      <Label layoutX="30.0" layoutY="253.0" text="Timer">
+         <font>
+            <Font size="40.0" />
+         </font>
+      </Label>
+      <Label fx:id="lblTimer" alignment="CENTER" layoutY="314.0" prefHeight="41.0" prefWidth="174.0">
+         <font>
+            <Font size="29.0" />
+         </font>
+      </Label>
    </children>
 </AnchorPane>
