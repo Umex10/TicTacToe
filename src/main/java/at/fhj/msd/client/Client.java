@@ -1,14 +1,17 @@
 package at.fhj.msd.client;
 
 import java.io.IOException;
-import java.io.ObjectInput;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
 
 import at.fhj.msd.model.Player;
-import at.fhj.msd.model.SignUpObject;
 
+/**
+ * Client class to handle the connection and communication with the server.
+ * It manages sending objects to the server and receiving responses like status
+ * and player data.
+ */
 public class Client {
 
     private String host;
@@ -18,6 +21,17 @@ public class Client {
     ObjectOutputStream oos;
     ObjectInputStream ois;
 
+    /**
+     * Constructs a new Client instance and establishes a connection to the server.
+     *
+     * @param host the hostname or IP address of the server (must not be null or
+     *             empty)
+     * @param pt   the pt number to connect to (must be between 1024 and 65535)
+     * @throws IOException              if the connection to the server cannot be
+     *                                  established
+     * @throws IllegalArgumentException if the host is invalid or port is out of
+     *                                  range
+     */
     public Client(String host, int pt) throws IOException {
         if (host == null || host.isEmpty()) {
             throw new IllegalArgumentException("You must set a host!");
@@ -36,6 +50,11 @@ public class Client {
 
     }
 
+    /**
+     * Sends an object (e.g., LoginObject or SignUpObject) to the server.
+     *
+     * @param obj the object to send to the server
+     */
     public void ask(Object obj) {
 
         try {
@@ -49,6 +68,13 @@ public class Client {
 
     }
 
+    /**
+     * Receives a Boolean status response from the server.
+     * This typically indicates success or failure of a previous request.
+     *
+     * @return the status received from the server, or {@code null} if an error
+     *         occurs
+     */
     public Boolean getStatus() {
         try {
 
@@ -66,6 +92,13 @@ public class Client {
         }
     }
 
+    /**
+     * Receives a Player object from the server.
+     * This is typically called after a successful login or signup operation.
+     *
+     * @return the Player object received from the server, or {@code null} if an
+     *         error occurs
+     */
     public Player getPlayer() {
         try {
 
@@ -83,6 +116,12 @@ public class Client {
         }
     }
 
+    /**
+     * Returns a string representation of this client, including host and port
+     * information.
+     *
+     * @return a formatted string showing host and port
+     */
     @Override
     public String toString() {
         return String.format("On host: %s and on pt: %d", this.host, this.pt);

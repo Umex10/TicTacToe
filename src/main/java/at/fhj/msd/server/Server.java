@@ -1,39 +1,36 @@
 package at.fhj.msd.server;
 
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
-import java.io.FileReader;
-import java.io.FileWriter;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.lang.reflect.Type;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.file.Files;
-import java.nio.file.Path;
+
 import java.nio.file.Paths;
 import java.security.SecureRandom;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.IllegalFormatFlagsException;
+
 import java.util.List;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
-import at.fhj.msd.controller.SignUp;
 import at.fhj.msd.model.LoginObject;
 import at.fhj.msd.model.Player;
 import at.fhj.msd.model.SignUpObject;
 
-
+/**
+ * The {@code Server} class handles incoming client connections and processes
+ * login
+ * and signup requests.
+ * <p>
+ * It listens for connections over a TCP socket and uses object streams for
+ * communication.
+ * Client data is persisted to local JSON files.
+ */
 public class Server {
 
     private int pt;
@@ -41,6 +38,12 @@ public class Server {
     private List<SignUpObject> signUpObjects;
     private List<Player> players;
 
+    /**
+     * Constructs a new server instance on the specified port.
+     *
+     * @param pt the port to listen on; must be in the range [1024, 65535]
+     * @throws IllegalArgumentException if the port is out of the valid range
+     */
     public Server(int pt) {
         if (pt < 1024 || pt > 65535) {
             throw new IllegalArgumentException("Invalid value for pt");
@@ -53,6 +56,10 @@ public class Server {
 
     }
 
+    /**
+     * Starts the server and begins listening for new client connections.
+     * Each new client is handled in a separate thread.
+     */
     public void listen() {
         try (ServerSocket server = new ServerSocket(this.pt);) {
 
@@ -74,6 +81,12 @@ public class Server {
         }
     }
 
+    /**
+     * Handles communication with a single client.
+     * Processes login or signup requests via object input/output streams.
+     *
+     * @param socket the socket connected to the client
+     */
     public void handleClient(Socket socket) {
 
         try (ObjectOutputStream oos = new ObjectOutputStream(socket.getOutputStream());
@@ -103,6 +116,14 @@ public class Server {
 
     }
 
+    /**
+     * Processes a login attempt by verifying credentials and sending back the
+     * player data.
+     *
+     * @param oos         the output stream to the client
+     * @param ois         the input stream from the client
+     * @param loginObject the login data provided by the client
+     */
     public void handleLogin(ObjectOutputStream oos, ObjectInputStream ois, LoginObject loginObject) {
 
         System.out.println("handling login...");
@@ -126,6 +147,14 @@ public class Server {
 
     }
 
+    /**
+     * Processes a signup request, saves the new user data,
+     * and responds with a new {@link Player} object.
+     *
+     * @param oos          the output stream to the client
+     * @param ois          the input stream from the client
+     * @param signUpObject the signup data provided by the client
+     */
     public void handleSignUp(ObjectOutputStream oos, ObjectInputStream ois, SignUpObject signUpObject) {
 
         System.out.println("handling handleSignUP...");
@@ -159,6 +188,12 @@ public class Server {
 
     }
 
+    /**
+     * Writes the given content to the specified file path.
+     *
+     * @param filePath the path to the file
+     * @param content  the string content to write
+     */
     public void writeToFile(String filePath, String content) {
 
         try {
@@ -172,6 +207,13 @@ public class Server {
 
     }
 
+    /**
+     * Sends a boolean value to the client, typically to indicate success or
+     * failure.
+     *
+     * @param oos    the output stream to the client
+     * @param status the boolean value to send
+     */
     public void writeToClient(ObjectOutputStream oos, boolean status) {
         try {
             System.out.println("Sending boolean");
@@ -185,6 +227,12 @@ public class Server {
 
     }
 
+    /**
+     * Sends a {@link Player} object to the client.
+     *
+     * @param oos    the output stream to the client
+     * @param player the player object to send
+     */
     public void sendPlayer(ObjectOutputStream oos, Player player) {
         try {
             System.out.println("Sending player");
@@ -197,6 +245,13 @@ public class Server {
         }
     }
 
+    /**
+     * Checks if an account with the given email exists in the signup list.
+     *
+     * @param email the email address to check
+     * @return {@code true} if an account with the email exists, {@code false}
+     *         otherwise
+     */
     public boolean checkForAccount(String email) {
 
         boolean status = false;
@@ -223,6 +278,12 @@ public class Server {
 
     }
 
+    /**
+     * Checks if the provided key exists in any signup object.
+     *
+     * @param key the key to verify
+     * @return {@code true} if the key is valid, {@code false} otherwise
+     */
     public boolean checkKey(String key) {
 
         boolean status = false;
@@ -240,6 +301,12 @@ public class Server {
         return status;
     }
 
+    /**
+     * Generates a unique 6-character alphanumeric ID.
+     * The ID is checked against existing IDs to avoid duplicates.
+     *
+     * @return a unique ID string
+     */
     public String uniqueID() {
 
         String characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -265,6 +332,12 @@ public class Server {
 
     }
 
+    /**
+     * Checks whether the given ID already exists in the signup list.
+     *
+     * @param id the ID to check
+     * @return {@code true} if the ID already exists, {@code false} otherwise
+     */
     public boolean checkId(String id) {
 
         boolean status = false;
@@ -281,6 +354,10 @@ public class Server {
         return status;
     }
 
+    /**
+     * Reads the signup data JSON file and initializes the signup list.
+     * If the file is empty or not readable, the list remains unchanged.
+     */
     public void getCurentList() {
         Gson gs = new Gson();
 
@@ -313,6 +390,10 @@ public class Server {
         }
     }
 
+    /**
+     * Reads the player data JSON file and initializes the player list.
+     * If the file is empty or not readable, the list remains unchanged.
+     */
     public void getCurrentPlayers() {
         Gson gs = new Gson();
 
@@ -344,18 +425,38 @@ public class Server {
         }
     }
 
+    /**
+     * Converts the current signup objects list to a JSON string.
+     *
+     * @param signUpObject the list of signup objects to convert (currently unused
+     *                     parameter)
+     * @return the JSON string representation of signup objects
+     */
     public String jsonSignUp(List<SignUpObject> signUpObject) {
         Gson gs = new Gson();
         String json = gs.toJson(this.signUpObjects);
         return json;
     }
 
+    /**
+     * Converts the current players list to a JSON string.
+     *
+     * @param players the list of players to convert (currently unused parameter)
+     * @return the JSON string representation of players
+     */
     public String jsonPlayer(List<Player> players) {
         Gson gs = new Gson();
         String json = gs.toJson(this.players);
         return json;
     }
 
+    /**
+     * Retrieves the {@link Player} object associated with the given email.
+     * Loads the current players and signup objects before searching.
+     *
+     * @param email the email address of the player to retrieve
+     * @return the Player object if found, {@code null} otherwise
+     */
     public Player getPlayer(String email) {
 
         getCurrentPlayers();

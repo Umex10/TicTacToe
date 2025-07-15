@@ -2,6 +2,16 @@ package at.fhj.msd.game;
 
 import at.fhj.msd.model.Player;
 
+/**
+ * Represents a player participating in a game.
+ * <p>
+ * A {@code GamePlayer} holds all relevant information for a game session,
+ * including:
+ * the associated {@link Player} object, their game symbol (e.g., "X" or "O"),
+ * a move strategy if applicable (e.g., for robots), and whether it's currently
+ * their turn.
+ * </p>
+ */
 public class GamePlayer {
 
     private Player player;
@@ -37,8 +47,16 @@ public class GamePlayer {
     }
 
     public void makeTurn() {
-        
+
     }
 
+    @Override
+    public String toString() {
+        if (this.moveStrategy == null) {
+            return this.player.getName();
+        } else {
+            return "Robot";
+        }
+    }
 
 }

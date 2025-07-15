@@ -1,4 +1,4 @@
-package at.fhj.msd.game;
+package at.fhj.msd.controller;
 
 import at.fhj.msd.client.Client;
 import at.fhj.msd.model.Player;

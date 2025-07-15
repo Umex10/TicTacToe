@@ -5,62 +5,35 @@ import java.net.URL;
 import java.util.ResourceBundle;
 
 import at.fhj.msd.client.Client;
-import at.fhj.msd.game.Mode1;
-import at.fhj.msd.game.Mode2;
 import at.fhj.msd.game.Session;
 import at.fhj.msd.model.Player;
-import at.fhj.msd.model.SignUpObject;
+
 import at.fhj.msd.util.InitializableWithData;
 import at.fhj.msd.util.SceneManager;
-import javafx.application.Platform;
+
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
-import javafx.scene.Node;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
-import javafx.scene.input.MouseEvent;
-import javafx.stage.Stage;
 import javafx.util.Duration;
 
+/**
+ * Controller class for the main menu view.
+ * 
+ * This class manages the navigation between different game modes and
+ * acts as the entry point after a successful login or registration.
+ * 
+ * It receives user and session data through the {@code initData(...)} method
+ * to maintain context between scene switches.
+ */
 public class Menu implements Initializable, InitializableWithData {
 
     private Client client;
     private Player player;
     private Session session;
-    private Parent menuRoot;
-    private Parent moed1Root;
     private SceneManager sceneManager;
-
-    public void setClient(Client client) {
-        this.client = client;
-    }
-
-    public void setPlayer(Player player) {
-        this.player = player;
-    }
-
-    public void setSession(Session session) {
-        this.session = session;
-    }
-
-    public void setRoot(Parent root) {
-        this.root = root;
-        this.menuRoot = root;
-    }
-
-    public void setSceneManager(SceneManager sceneManager) {
-        this.sceneManager = sceneManager;
-    }
-
-    private Parent root;
-
-    private Stage stage;
-    private Scene scene;
 
     @FXML
     Button btnMode1, btnMode2;
@@ -68,6 +41,22 @@ public class Menu implements Initializable, InitializableWithData {
     @FXML
     Label lblInfo1, lblInfo2;
 
+    /**
+     * Initializes the controller when {@code menu.fxml} is loaded.
+     * Sets up tooltips to provide users with helpful descriptions
+     * of the different game modes available in the menu.
+     * 
+     * The tooltips explain:
+     * <ul>
+     * <li>Playing against the computer (bot opponent)</li>
+     * <li>Playing together on one device (local multiplayer)</li>
+     * </ul>
+     *
+     * @param location  the location used to resolve relative paths for the root
+     *                  object, or {@code null} if unknown
+     * @param resources the resources used to localize the root object, or
+     *                  {@code null} if not localized
+     */
     @Override
     public void initialize(URL location, ResourceBundle resources) {
 
@@ -84,21 +73,40 @@ public class Menu implements Initializable, InitializableWithData {
 
     }
 
+    /**
+    * {@inheritDoc}
+    */
     @Override
     public void initData(Client client, Player player, Session session, SceneManager sceneManager) {
         this.client = client;
         this.player = player;
         this.session = session;
         this.sceneManager = sceneManager;
-        session = new Session();
-        this.sceneManager.setSession(session);
     }
 
+    /**
+     * Handles the scene transition to Mode 1 view.
+     * Typically triggered by an action event, such as clicking a button.
+     * Delegates the scene change to the {@link SceneManager}, loading the
+     * corresponding FXML and CSS resources with specified window size.
+     * 
+     * @param event the action event that triggered the transition
+     * @throws IOException if the FXML or CSS resource could not be loaded
+     */
     public void switchToMode1(ActionEvent event) throws IOException {
 
         sceneManager.switchTo("/layouts/mode1.fxml", "/styles/mode1.css", 781, 920);
     }
 
+    /**
+     * Handles the scene transition to Mode 2 view.
+     * Typically triggered by an action event, such as clicking a button.
+     * Delegates the scene change to the {@link SceneManager}, loading the
+     * corresponding FXML and CSS resources with specified window size.
+     * 
+     * @param event the action event that triggered the transition
+     * @throws IOException if the FXML or CSS resource could not be loaded
+     */
     public void switchToMode2(ActionEvent event) throws IOException {
         sceneManager.switchTo("/layouts/mode2.fxml", "/styles/mode2.css", 600, 295);
     }

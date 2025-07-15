@@ -4,26 +4,22 @@ import java.io.IOException;
 import java.net.URL;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.Random;
+
 import java.util.ResourceBundle;
 
 import at.fhj.msd.client.Client;
 import at.fhj.msd.game.Session;
 import at.fhj.msd.model.LoginObject;
 import at.fhj.msd.model.Player;
-import at.fhj.msd.model.SignUpObject;
+import at.fhj.msd.util.HashKey;
 import at.fhj.msd.util.InitializableWithData;
 import at.fhj.msd.util.SceneManager;
-import javafx.application.Platform;
+
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
-import javafx.scene.Node;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Alert.AlertType;
 import javafx.scene.control.Button;
@@ -32,32 +28,30 @@ import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.input.KeyEvent;
+
 import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.AnchorPane;
-import javafx.stage.Stage;
 
 public class Login implements Initializable, InitializableWithData {
 
     private Client client;
     private Player player;
+    private Session session;
     private SceneManager sceneManager;
+
+    private Image dontShow;
+    private Image show;
 
     public void setClient(Client client) {
         this.client = client;
     }
 
+    public void setSession(Session session) {
+        this.session = session;
+    }
+
     public void setSceneManager(SceneManager sceneManager) {
         this.sceneManager = sceneManager;
     }
-
-    private AnchorPane anchor;
-    private Parent root;
-    private Stage stage;
-    private Scene scene;
-
-    private Image dontShow;
-    private Image show;
 
     @FXML
     TextField txtEmail, txtKey;
@@ -74,6 +68,43 @@ public class Login implements Initializable, InitializableWithData {
     @FXML
     ImageView imgEye;
 
+    /**
+     * This method is automatically invoked when the {@code login.fxml} file is
+     * loaded.
+     * <p>
+     * It initializes the login screen's interactive behavior, focusing on usability
+     * and form validation.
+     * Initially, the sign-in button is disabled to prevent submitting incomplete or
+     * invalid input.
+     * </p>
+     * 
+     * <p>
+     * <strong>Key Behaviors:</strong>
+     * </p>
+     * <ul>
+     * <li>Disables the sign-in button until all required input fields are
+     * valid</li>
+     * <li>Adds listeners to the email, key, and password fields to monitor changes
+     * and validate input in real time</li>
+     * <li>Ensures synchronization between the visible key field ({@code txtKey})
+     * and the masked password field ({@code pwdKey}),
+     * depending on whether the password visibility toggle ("eye" icon) is
+     * active</li>
+     * <li>Loads and sets the default image for the eye icon that toggles password
+     * visibility</li>
+     * </ul>
+     *
+     * <p>
+     * This setup ensures a smooth and secure user experience, with immediate
+     * feedback and consistent field synchronization.
+     * </p>
+     * 
+     *
+     * @param location  The location used to resolve relative paths for the root
+     *                  object, or {@code null} if unknown
+     * @param resources The resources used to localize the root object, or
+     *                  {@code null} if not localized
+     */
     @Override
     public void initialize(URL location, ResourceBundle resources) {
 
@@ -124,32 +155,74 @@ public class Login implements Initializable, InitializableWithData {
 
     }
 
-     @Override
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public void initData(Client client, Player player, Session session, SceneManager sceneManager) {
         this.client = client;
-        this.player =player;
+        this.player = player;
+        this.session = session;
         this.sceneManager = sceneManager;
-    }
-
-
-     public void switchToSignUp(MouseEvent event) throws IOException {
-
-       sceneManager.switchTo("/layouts/signUp.fxml", "/styles/signUp.css", 400, 600);
 
     }
 
+    /**
+     * Handles the scene transition to the Sign-Up view.
+     * This method is typically triggered when the user clicks the "Sign Up" label.
+     * It delegates the scene change to the {@link SceneManager}, loading the
+     * relating FXML and CSS.
+     *
+     * @param event the mouse event that triggered the transition (e.g., mouse
+     *              click)
+     * @throws IOException if the FXML or CSS resource could not be loaded
+     */
+    public void switchToSignUp(MouseEvent event) throws IOException {
+        sceneManager.switchTo("/layouts/signUp.fxml", "/styles/signUp.css", 400, 600);
 
+    }
+
+    /**
+     * Switches the current scene to the main menu view.
+     * This is usually called after a successful login or registration.
+     * The {@link SceneManager} handles the transition and layout setup.
+     *
+     * Note that a session object is created, since it is necessary for the
+     * Menucontroller.
+     * Therefore we can finally set the Session as member of sceneManager to!
+     * 
+     * @throws IOException if the FXML or CSS resource could not be loaded
+     */
     public void switchToMenu() throws IOException {
-
-       sceneManager.switchTo("/layouts/menu.fxml", "/styles/menu.css", 600, 350);
+        sceneManager.switchTo("/layouts/menu.fxml", "/styles/menu.css", 600, 350);
     }
 
+    /**
+     * This method is triggered when the login button is clicked.
+     * It retrieves the current email and key entered by the user.
+     * The key is hashed to generate a unique and consistent hash value.
+     * 
+     * A {@code LoginObject} containing the email and hash is sent to the server.
+     * The server then checks the {@code data.json} file to verify if the
+     * credentials exist.
+     * 
+     * The client waits for the server's response to determine whether the login
+     * was successful or not. The result is then shown in an alert dialog.
+     * 
+     * On successful login:
+     * - A {@code Player} object is created and returned by the server.
+     * - This object has a unique and persistent ID across logins.
+     * - The {@code Player} is stored in the {@code SceneManager} for later use.
+     * 
+     * @param event the action event triggered by clicking the login button
+     * @throws Exception if an error occurs during the login process
+     */
     public void sendDetails(ActionEvent event) throws Exception {
 
         String email = txtEmail.getText();
         String key = txtKey.getText();
 
-        String hashKey = hashOfKey(key);
+        String hashKey = HashKey.hashOfKey(key);
 
         LoginObject loginObject = new LoginObject(email, hashKey);
 
@@ -167,7 +240,7 @@ public class Login implements Initializable, InitializableWithData {
 
             player = client.getPlayer();
             sceneManager.setPlayer(player);
-            
+
             switchToMenu();
 
         } else {
@@ -183,31 +256,21 @@ public class Login implements Initializable, InitializableWithData {
 
     }
 
-    public String hashOfKey(String key) {
-
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            byte[] messageDigest = md.digest(key.getBytes());
-            byte[] hashBytes = md.digest(messageDigest);
-
-            StringBuilder hexString = new StringBuilder();
-            for (byte b : hashBytes) {
-                String hex = Integer.toHexString(0xff & b);
-                if (hex.length() == 1)
-                    hexString.append('0');
-                hexString.append(hex);
-            }
-
-            return hexString.toString();
-
-        } catch (NoSuchAlgorithmException e) {
-            System.out.println("Error in setting hash algorithm");
-            e.printStackTrace();
-            return null;
-        }
-
-    }
-
+    /**
+     * This method is triggered whenever the user changes the content of the email,
+     * key, or password text fields. It checks if the inputs meet the required
+     * criteria
+     * to enable the submission button.
+     * <p>
+     * The purpose is to ensure that only valid or at least non-empty data can be
+     * sent to the server,
+     * reducing the chance of sending invalid or incomplete information.
+     * <p>
+     * Returns {@code true} if both the email and key/password fields are not empty,
+     * allowing the button to be activated; otherwise, returns {@code false}.
+     *
+     * @return {@code true} if input fields are filled, {@code false} otherwise
+     */
     public boolean checkFields() {
 
         String email = txtEmail.getText();
@@ -222,6 +285,20 @@ public class Login implements Initializable, InitializableWithData {
 
     }
 
+    /**
+     * Toggles the visibility of the key (password) field when the eye icon is
+     * clicked.
+     * <p>
+     * If the eye icon currently indicates "hidden" (don't show), clicking it will
+     * switch to "show" mode, revealing the key in a regular text field.
+     * If it currently shows the key, clicking will hide it again by switching
+     * back to the password field.
+     * <p>
+     * The method also updates the eye icon image accordingly and manages the
+     * focus and caret position to provide a smooth user experience.
+     * 
+     * @param event the mouse event triggered by clicking the eye icon
+     */
     public void changeEye(MouseEvent event) {
         Image current = imgEye.getImage();
 
@@ -243,7 +320,5 @@ public class Login implements Initializable, InitializableWithData {
 
         }
     }
-
-   
 
 }

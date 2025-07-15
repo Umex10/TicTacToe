@@ -4,36 +4,31 @@ import java.io.IOException;
 import java.net.URL;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.Random;
+
 import java.util.ResourceBundle;
 
 import at.fhj.msd.client.Client;
 import at.fhj.msd.game.Session;
 import at.fhj.msd.model.Player;
 import at.fhj.msd.model.SignUpObject;
+import at.fhj.msd.util.HashKey;
 import at.fhj.msd.util.InitializableWithData;
 import at.fhj.msd.util.SceneManager;
-import javafx.application.Platform;
+
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
+
 import javafx.fxml.Initializable;
-import javafx.scene.Node;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
+
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Alert.AlertType;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
+
 import javafx.scene.input.MouseEvent;
-import javafx.stage.Stage;
 
 public class SignUp implements Initializable, InitializableWithData {
 
@@ -42,17 +37,9 @@ public class SignUp implements Initializable, InitializableWithData {
     private Session session;
     private SceneManager sceneManager;
 
-    public void setClient(Client client) {
-        this.client = client;
-    }
-
     public void setSceneManager(SceneManager sceneManager) {
         this.sceneManager = sceneManager;
     }
-
-    private Parent root;
-    private Stage stage;
-    private Scene scene;
 
     @FXML
     TextField txtName, txtEmail, txtKey, txtConfirmKey;
@@ -63,6 +50,27 @@ public class SignUp implements Initializable, InitializableWithData {
     @FXML
     Label lblNameError, lblEmailError, lblKeyError, lblKeyConfirmError;
 
+    /**
+     * Initializes the signup view when the relating FXML is loaded.
+     * 
+     * This method sets up multiple listeners on the input fields (name, email, key,
+     * and confirm key)
+     * to validate user input in real-time. The validation ensures:
+     * - The name and email fields meet the required format.
+     * - The key (password) meets specified criteria.
+     * - The confirm key matches the key.
+     * 
+     * If any validation fails or the keys do not match, the Sign-Up button is
+     * disabled to prevent
+     * invalid submissions. The {@link #checkFields()} method is used to verify all
+     * fields collectively,
+     * enabling the Sign-Up button only when all inputs are valid.
+     * 
+     * @param location  The location used to resolve relative paths for the root
+     *                  object, or null if unknown.
+     * @param resources The resources used to localize the root object, or null if
+     *                  not localized.
+     */
     @Override
     public void initialize(URL location, ResourceBundle resources) {
 
@@ -133,7 +141,9 @@ public class SignUp implements Initializable, InitializableWithData {
 
     }
 
-
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void initData(Client client, Player player, Session session, SceneManager sceneManager) {
         this.client = client;
@@ -142,14 +152,52 @@ public class SignUp implements Initializable, InitializableWithData {
         this.sceneManager = sceneManager;
     }
 
+    /**
+     * Handles the scene transition back to the Login view.
+     * Typically triggered when the user clicks a "Login" label or button.
+     * Delegates the scene change to the {@link SceneManager}, loading the
+     * corresponding FXML and CSS resources.
+     * 
+     * @param event the mouse event that triggered the transition (e.g., mouse
+     *              click)
+     * @throws IOException if the FXML or CSS resource could not be loaded
+     */
     public void switchToLogin(MouseEvent event) throws IOException {
         sceneManager.switchTo("/layouts/login.fxml", "/styles/login.css", 400, 400);
     }
 
+    /**
+     * Switches the current scene to the main menu view.
+     * Usually called after a successful sign-up or login.
+     * The {@link SceneManager} handles the transition and layout setup.
+     * 
+     * Note that a session object is created, since it is necessary for the
+     * Menucontroller.
+     * Therefore we can finally set the Session as member of sceneManager to!
+     * 
+     * @throws IOException if the FXML or CSS resource could not be loaded
+     */
     public void switchToMenu() throws IOException {
         sceneManager.switchTo("/layouts/menu.fxml", "/styles/menu.css", 600, 350);
     }
 
+    /**
+     * Triggered when the sign-up button is clicked.
+     * Collects the user input: name, email, key, and confirmation key.
+     * Both keys are hashed for secure transmission.
+     * 
+     * Sends a {@code SignUpObject} containing the data to the server.
+     * The server checks if the account already exists in its data.
+     * 
+     * Depending on the server reply:
+     * - If the account exists, shows an error alert informing the user.
+     * - If the account creation succeeds, shows a success alert,
+     * stores the returned {@code Player} object in the {@code SceneManager},
+     * and switches to the main menu.
+     * 
+     * @param event the action event triggered by clicking the sign-up button
+     * @throws Exception if an error occurs during the sign-up process
+     */
     public void sendDetails(ActionEvent event) throws Exception {
 
         String name = txtName.getText();
@@ -157,8 +205,8 @@ public class SignUp implements Initializable, InitializableWithData {
         String key = txtKey.getText();
         String confirmKey = txtConfirmKey.getText();
 
-        String hashKey = hashOfKey(key);
-        String hashConfirmkey = hashOfKey(confirmKey);
+        String hashKey = HashKey.hashOfKey(key);
+        String hashConfirmkey = HashKey.hashOfKey(confirmKey);
 
         SignUpObject signUpObject = new SignUpObject(name, email, hashKey, hashConfirmkey);
 
@@ -191,36 +239,31 @@ public class SignUp implements Initializable, InitializableWithData {
 
     }
 
+    /**
+     * Returns a string representation of this object,
+     * indicating the associated client host information.
+     *
+     * @return a formatted string displaying the client's details
+     */
     @Override
     public String toString() {
         return String.format("On host: %s", this.client.toString());
     }
 
-    public String hashOfKey(String key) {
-
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            byte[] messageDigest = md.digest(key.getBytes());
-            byte[] hashBytes = md.digest(messageDigest);
-
-            StringBuilder hexString = new StringBuilder();
-            for (byte b : hashBytes) {
-                String hex = Integer.toHexString(0xff & b);
-                if (hex.length() == 1)
-                    hexString.append('0');
-                hexString.append(hex);
-            }
-
-            return hexString.toString();
-
-        } catch (NoSuchAlgorithmException e) {
-            System.out.println("Error in setting hash algorithm");
-            e.printStackTrace();
-            return null;
-        }
-
-    }
-
+    /**
+     * Validates the given name according to specific rules.
+     * 
+     * Checks if the name length is between 2 and 30 characters and
+     * if it only contains valid characters including letters (with
+     * support for German umlauts, accented letters, and some special characters).
+     * 
+     * If invalid, an error message is displayed in red on the associated label.
+     * If valid, a success message is shown in green.
+     * 
+     * @param name the name string to validate
+     * @return {@code true} if the name meets all validation criteria, {@code false}
+     *         otherwise
+     */
     public boolean validName(String name) {
         lblNameError.setStyle("-fx-text-fill: red");
 
@@ -243,6 +286,24 @@ public class SignUp implements Initializable, InitializableWithData {
         return status;
     }
 
+    /**
+     * Validates the given email address based on common email format rules.
+     * 
+     * Checks performed include:
+     * - No whitespace allowed in the email.
+     * - Exactly one '@' symbol must be present and not at the start.
+     * - The domain part (after '@') must contain at least one '.' character.
+     * - The top-level domain (after the last '.') must be at least 2 characters
+     * long.
+     * 
+     * If any check fails, an error message is displayed in red on the associated
+     * label.
+     * If the email is valid, a success message is shown in green.
+     * 
+     * @param email the email string to validate
+     * @return {@code true} if the email meets all validation criteria,
+     *         {@code false} otherwise
+     */
     public boolean validEmail(String email) {
         lblEmailError.setStyle("-fx-text-fill: red"); // it's not staying green the whole time
 
@@ -281,6 +342,25 @@ public class SignUp implements Initializable, InitializableWithData {
         return status;
     }
 
+    /**
+     * Validates the given key (password) based on length and character
+     * requirements.
+     * 
+     * Validation criteria:
+     * - Must not be empty.
+     * - Must be at least 6 characters long.
+     * - Must contain at least one uppercase letter.
+     * - Must contain at least one lowercase letter.
+     * - Must contain at least one digit.
+     * - Must contain at least one special character (non-alphanumeric).
+     * 
+     * If any condition is not met, an error message is shown in red on the
+     * associated label.
+     * If the key is valid, a success message is displayed in green.
+     * 
+     * @param key the password string to validate
+     * @return {@code true} if the key meets all criteria, {@code false} otherwise
+     */
     public boolean validKey(String key) {
 
         // If not set, it will set the error message directly on the start of the app
@@ -313,6 +393,16 @@ public class SignUp implements Initializable, InitializableWithData {
         return status;
     }
 
+    /**
+     * Validates that the confirmation key matches the original key.
+     * 
+     * Displays an error message in red if the keys do not match.
+     * Displays a success message in green if they do.
+     * 
+     * @param key        the original password string
+     * @param confirmKey the confirmation password string
+     * @return {@code true} if confirmKey equals key, {@code false} otherwise
+     */
     public boolean validConfirmKey(String key, String confirmKey) {
         lblKeyConfirmError.setStyle("-fx-text-fill: red");
 
@@ -332,6 +422,14 @@ public class SignUp implements Initializable, InitializableWithData {
 
     }
 
+    /**
+     * Checks the validity of all input fields: name, email, key, and confirm key.
+     * 
+     * Calls the respective validation methods for each field and enables the
+     * sign-up button only if all validations pass.
+     * If any validation fails, the sign-up button is disabled to prevent
+     * submission.
+     */
     public void checkFields() {
         String name = txtName.getText();
         String email = txtEmail.getText();

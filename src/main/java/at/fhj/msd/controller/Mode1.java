@@ -1,66 +1,51 @@
-package at.fhj.msd.game;
+package at.fhj.msd.controller;
 
 import java.io.IOException;
 import java.net.URL;
 
-import java.text.ChoiceFormat;
-import java.util.EventListener;
 import java.util.ResourceBundle;
-import java.util.Timer;
-import java.util.TimerTask;
 
 import at.fhj.msd.client.Client;
-import at.fhj.msd.controller.Menu;
-import at.fhj.msd.controller.SignUp;
+import at.fhj.msd.game.EasyMove;
+import at.fhj.msd.game.Game;
+import at.fhj.msd.game.GamePlayer;
+import at.fhj.msd.game.MoveStrategy;
+import at.fhj.msd.game.Session;
 import at.fhj.msd.model.Player;
 import at.fhj.msd.util.InitializableWithData;
 import at.fhj.msd.util.SceneManager;
+
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
-import javafx.collections.ListChangeListener.Change;
 import javafx.event.ActionEvent;
-import javafx.event.Event;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
-import javafx.scene.Node;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
-
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.GridPane;
-import javafx.stage.Stage;
 
+/**
+ * Controller class for the single-player game mode (Mode1).
+ * 
+ * This class manages the Tic Tac Toe gameplay against a robot.
+ * It handles the game logic, UI interactions, countdown timer, and move
+ * execution
+ * based on the selected difficulty.
+ * 
+ * The scene is shown after selecting a mode from the main menu and sets up
+ * player data and session context via the {@code initData(...)} method.
+ */
 public class Mode1 implements Initializable, InitializableWithData {
 
     private Client client;
     private Player player;
     private Session session;
-    private MoveStrategy moveStrategy;
-    private Parent menuRoot;
-
     private SceneManager sceneManager;
 
-    public void setClient(Client client) {
-        this.client = client;
-    }
-
-    public void setPlayer(Player player) {
-        this.player = player;
-    }
-
-    public void setSession(Session session) {
-        this.session = session;
-    }
-
-    private Parent root;
-    private Stage stage;
-    private Scene scene;
+    private MoveStrategy moveStrategy;
     private Game game;
     private Thread countdownThread;
     private volatile boolean stopTimer = false;
@@ -74,6 +59,7 @@ public class Mode1 implements Initializable, InitializableWithData {
             btn20, btn21, btn22,
             btnRestart;
 
+    private Button[][] btnArray = new Button[3][3];
     @FXML
     private Label lblPlayer, lblPlayerScore, lblTieScore,
             lblRobotScore,
@@ -83,8 +69,22 @@ public class Mode1 implements Initializable, InitializableWithData {
     @FXML
     private ChoiceBox<String> cbDifficulties;
 
-    private Button[][] btnArray = new Button[3][3];
-
+    /**
+     * Initializes the controller when mode1.fxml is loaded.
+     * <p>
+     * This method sets initial UI values such as scores and streaks to zero.
+     * It creates a 2D array of buttons representing the Tic Tac Toe game board,
+     * matching the layout defined in SceneBuilder.
+     * The difficulty ComboBox is populated with difficulty levels ("Easy",
+     * "Medium", "Hard")
+     * and defaults to "Easy".
+     * When the difficulty selection changes, a new game is automatically started.
+     * </p>
+     *
+     * @param location  the location used to resolve relative paths for the root
+     *                  object, may be null
+     * @param resources the resources used to localize the root object, may be null
+     */
     @Override
     public void initialize(URL location, ResourceBundle resources) {
 
@@ -107,8 +107,6 @@ public class Mode1 implements Initializable, InitializableWithData {
         btnArray[2][1] = btn21;
         btnArray[2][2] = btn22;
 
-        initializeNewGame();
-
         cbDifficulties.getItems().addAll("Easy", "Medium", "Hard");
         cbDifficulties.setValue("Easy");
 
@@ -123,6 +121,9 @@ public class Mode1 implements Initializable, InitializableWithData {
 
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void initData(Client client, Player player, Session session, SceneManager sceneManager) {
         this.client = client;
@@ -132,21 +133,55 @@ public class Mode1 implements Initializable, InitializableWithData {
 
         lblPlayer.setText(player.getName() + " (X)");
         lblPlayerScore.setText("0");
+
+        initializeNewGame();
+
     }
 
+    /**
+     * Switches the current scene to the main menu view.
+     * Usually called after a user action like clicking a button.
+     * The {@link SceneManager} handles the scene transition and layout setup.
+     *
+     * @param event the mouse event that triggered the switch
+     * @throws IOException if the FXML or CSS resource could not be loaded
+     */
     public void switchToMenu(MouseEvent event) throws IOException {
 
         sceneManager.switchTo("/layouts/menu.fxml", "/styles/menu.css", 600, 350);
     }
-    // I have to call this method instead of the setter, to ensure loading before
-    // initialize
-    // Therefore Player could be null that way
 
+    /**
+     * Initializes a new Tic Tac Toe game using the current button array.
+     * Adding always new game to same session.
+     * <p>
+     * The game randomly determines which player starts by calling
+     * {@code game.start()}.
+     * If the result is 0, the human player (X) starts; otherwise, the Roboter (O)
+     * starts.
+     * The Roboter always plays with the symbol O, while the human player uses X.
+     * </p>
+     * 
+     * <p>
+     * The move strategy is set to {@link EasyMove} by default.
+     * When the Roboter starts, the buttons for the human player are disabled to
+     * indicate
+     * it's not their turn.
+     * The Roboter makes its first move asynchronously via a lambda function passed
+     * to the
+     * {@code sleep} method.
+     * </p>
+     * 
+     * <p>
+     * A timer is started to track the game's progress.
+     * </p>
+     */
     public void initializeNewGame() {
 
         System.out.println("Initializing new game...");
 
         game = new Game(this.btnArray);
+        game.setSession(this.session);
 
         if (game.start() == 0) {
             GamePlayer gamePlayer1 = new GamePlayer(this.player, "X", null, true);
@@ -185,6 +220,22 @@ public class Mode1 implements Initializable, InitializableWithData {
         timer();
     }
 
+    /**
+     * "Freezes" the UI buttons for 3 seconds to simulate the robot's turn.
+     * This is done on a separate thread so that the entire UI remains stable,
+     * but the buttons appear disabled during this time.
+     * 
+     * After the delay, the UI thread is accessed via Platform.runLater(), which
+     * expects a Runnable. Here, a lambda function implements the run() method.
+     * 
+     * The Runnable parameter {@code afterDelay} contains UI updates to be executed
+     * after the pause, such as enabling buttons again.
+     * 
+     * The {@code moveStrategy} performs the robot's move after the delay.
+     * 
+     * @param afterDelay   Runnable to execute on the UI thread after the delay
+     * @param moveStrategy The robot's move strategy to perform the move
+     */
     public void sleep(Runnable afterDelay, MoveStrategy moveStrategy) {
 
         System.out.println("Simulating UI freeze with new thread... Starting new thread...");
@@ -194,7 +245,7 @@ public class Mode1 implements Initializable, InitializableWithData {
                 Thread.sleep(3000);
             } catch (InterruptedException e) {
 
-                e.printStackTrace();
+                System.out.println();
 
             }
 
@@ -207,6 +258,40 @@ public class Mode1 implements Initializable, InitializableWithData {
 
     }
 
+    /**
+     * Starts a countdown timer from 10 to 0, updating the UI label every second.
+     * 
+     * The timer runs on a separate thread to avoid blocking the JavaFX Application
+     * Thread, ensuring the UI remains responsive during the countdown.
+     * 
+     * A volatile boolean member variable {@code stopTimer} is used to safely
+     * communicate between threads whether the timer should stop prematurely. The
+     * {@code volatile} keyword guarantees that changes to this variable are
+     * immediately visible to all threads, preventing cached or stale values being
+     * used.
+     * 
+     * Inside the timer thread, a for-loop counts down from 10 to 0.
+     * 
+     * Each iteration first checks if the thread was interrupted or if
+     * {@code stopTimer} was set to true, in which case the timer stops early by
+     * returning from the method.
+     * 
+     * To update the UI safely from the background thread,
+     * {@code Platform.runLater()} is used.
+     * Because the lambda expression captures the loop variable, a final copy
+     * {@code current} is created to avoid issues with variable mutation in the
+     * lambda's closure.
+     * 
+     * When the countdown reaches 0, the {@code update(null)} method is called,
+     * which can be used to handle the case where the current player failed to make
+     * a move before time ran out.
+     * 
+     * After updating the UI, the thread sleeps for 1 second (1000 ms) to create the
+     * delay between each countdown step.
+     * 
+     * If the sleep is interrupted, the exception is caught, printed, and the thread
+     * exits, stopping the timer.
+     */
     public void timer() {
 
         stopTimer = false;
@@ -229,7 +314,7 @@ public class Mode1 implements Initializable, InitializableWithData {
                 try {
                     Thread.sleep(1000);
                 } catch (InterruptedException e) {
-                    e.printStackTrace();
+                    System.out.println();
                     return;
                 }
             }
@@ -238,6 +323,35 @@ public class Mode1 implements Initializable, InitializableWithData {
 
     }
 
+    /**
+     * Stops the running countdown timer.
+     * 
+     * This is done in two steps:
+     * 1. The volatile boolean flag {@code stopTimer} is set to true.
+     * This acts as a "stop signal" or "flag" to notify the timer thread
+     * that it should stop running. Because the variable is volatile,
+     * any change to it is immediately visible to all threads, ensuring
+     * that the timer thread reads the updated value from main memory
+     * rather than from a cached copy.
+     * 
+     * Note: Setting this flag alone does not wake the thread if it is currently
+     * sleeping (e.g., inside {@code Thread.sleep()}). The thread will only
+     * stop after waking up naturally and checking the flag.
+     * 
+     * 2. If the timer thread (countdownThread) is still running, it is also
+     * interrupted using {@code interrupt()}. This is important because
+     * the timer thread spends most of its time sleeping (via
+     * {@code Thread.sleep()}).
+     * When a thread is sleeping, it is blocked and cannot immediately check
+     * the stop flag. By calling {@code interrupt()}, the sleeping thread is
+     * "woken up" prematurely by causing {@code Thread.sleep()} to throw
+     * an {@code InterruptedException}. This allows the timer thread to quickly
+     * exit its sleep, check the stop flag, and terminate without waiting
+     * for the sleep duration to finish naturally.
+     * 
+     * Together, setting the volatile flag and interrupting the thread ensure
+     * that the timer stops both reliably and promptly.
+     */
     public void stopTimer() {
         stopTimer = true;
         if (countdownThread != null) {
@@ -245,6 +359,55 @@ public class Mode1 implements Initializable, InitializableWithData {
         }
     }
 
+    /**
+     * This method is always called after a player's move — whether a symbol was
+     * placed or not.
+     * Its main purpose is to manage the turn switch, update the game state, and
+     * handle
+     * the game flow (win/tie checks, timer, and possible bot response).
+     * <p>
+     * The method starts by storing the current player in a local {@code GamePlayer}
+     * variable,
+     * and retrieving that player's symbol. This is necessary because
+     * {@code game.updateGame()}
+     * will internally switch the turn, and we still need to reference the
+     * *previous* player
+     * later in this method.
+     * <p>
+     * If the {@code event} is not {@code null}, it means the player clicked a
+     * button (i.e. made a move).
+     * In that case, the button is checked to ensure it is empty. If it's already
+     * filled,
+     * the method returns early and prints a warning.
+     * Otherwise, the current player's symbol is set on that button.
+     * <p>
+     * The method then proceeds to update the game state by calling
+     * {@code game.updateGame()},
+     * which:
+     * <ul>
+     * <li>Checks if the current player has won</li>
+     * <li>Checks for a tie</li>
+     * <li>Switches the turn to the next player</li>
+     * </ul>
+     * <p>
+     * Afterwards, {@code checkGameStatus()} updates any related UI elements
+     * (labels, etc.),
+     * and the timer is stopped.
+     * <p>
+     * If the game has ended (either by win or tie), the method returns early,
+     * ensuring that the timer remains stopped at the last second.
+     * Otherwise, the timer is restarted and the turn label is updated.
+     * <p>
+     * Finally, we check if the player who just moved was a robot (i.e. has a move
+     * strategy).
+     * If the strategy is {@code null}, it means a human made the move.
+     * In that case, buttons are temporarily disabled, and a delayed lambda function
+     * (via {@code sleep()})
+     * is called to re-enable them, simulating the robot's response time.
+     *
+     * @param event the {@code ActionEvent} triggered by the user's button click;
+     *              can be {@code null}
+     */
     public void update(ActionEvent event) {
 
         GamePlayer gamePlayer = game.currentPlayer;
@@ -262,16 +425,19 @@ public class Mode1 implements Initializable, InitializableWithData {
         }
         game.updateGame();
         checkGameStatus(currentSymbol);
-
+        System.out.println("Stopp timer");
         stopTimer();
 
+        System.out.println("Looking if game was won or tie");
         if (game.isWin == true || game.isTie == true) {
             System.out.println("Game won or tie!");
             System.out.println(game.isTie);
             System.out.println(game.isWin);
+            stopTimer();
             return;
         }
 
+        System.out.println("Starting timer");
         timer();
         lblTurn.setText("It's " + game.currentPlayer.getSymbol() + "'s turn");
 
@@ -286,6 +452,14 @@ public class Mode1 implements Initializable, InitializableWithData {
 
     }
 
+    /**
+     * Disables all buttons in the game grid.
+     * <p>
+     * Iterates over the two-dimensional button array {@code btnArray} and sets each
+     * button
+     * to disabled. This prevents user interaction, e.g. while waiting for the bot
+     * or after the game has ended.
+     */
     public void disableButtons() {
         for (int i = 0; i < btnArray.length; i++) {
             for (int j = 0; j < btnArray[i].length; j++) {
@@ -294,6 +468,13 @@ public class Mode1 implements Initializable, InitializableWithData {
         }
     }
 
+    /**
+     * Enables all buttons in the game grid.
+     * <p>
+     * Iterates over the two-dimensional button array {@code btnArray} and sets each
+     * button
+     * to enabled. This reactivates the buttons so that the user can make a move.
+     */
     public void enableButtons() {
         for (int i = 0; i < btnArray.length; i++) {
             for (int j = 0; j < btnArray[i].length; j++) {
@@ -302,6 +483,24 @@ public class Mode1 implements Initializable, InitializableWithData {
         }
     }
 
+    /**
+     * Handles the logic for restarting the game when the "Restart" button is
+     * clicked.
+     * <p>
+     * First, all buttons on the board are re-enabled to allow interaction. The
+     * method
+     * then checks whether the current game has already ended (either by a win or a
+     * tie).
+     * <ul>
+     * <li>If the game is finished, the game is saved to the current session and a
+     * new game is initialized.</li>
+     * <li>If the game is still ongoing, the board is simply cleared and a new game
+     * is initialized,
+     * without saving the current (incomplete) game to the session.</li>
+     * </ul>
+     * 
+     * @param event the event triggered by clicking the restart button
+     */
     public void restartGame(ActionEvent event) {
 
         enableButtons();
@@ -314,7 +513,6 @@ public class Mode1 implements Initializable, InitializableWithData {
                 }
             }
 
-            session.addGame(game);
             initializeNewGame();
 
             return;
@@ -350,9 +548,8 @@ public class Mode1 implements Initializable, InitializableWithData {
      * - Extracts numerical streak values from the labels.
      * - Calls checkCases() with the current symbol and both streaks.
      * - Resets the current streak label.
-     * - Adds the completed game to the session.
      * - Clears the current streak list.
-     *
+     * 
      * @param currentSymbol The symbol ("X" or "O") that was last played.
      */
 
@@ -388,8 +585,6 @@ public class Mode1 implements Initializable, InitializableWithData {
 
             lblCurrentStreak.setText("0");
 
-            session.addGame(game);
-
             session.clearStreak();
 
         }
@@ -405,9 +600,6 @@ public class Mode1 implements Initializable, InitializableWithData {
      * If the opponent's streak was broken:
      * - The current and longest streak values are cleaned.
      * - Calls checkCases() to evaluate and update streaks as necessary.
-     *
-     * In all cases:
-     * - The finished game is added to the session history.
      *
      * @param currentSymbol The symbol ("X" or "O") that just won.
      */
@@ -429,7 +621,6 @@ public class Mode1 implements Initializable, InitializableWithData {
 
         }
 
-        session.addGame(game);
     }
 
     /**
@@ -518,6 +709,14 @@ public class Mode1 implements Initializable, InitializableWithData {
         }
     }
 
+    /**
+     * Increments the numeric score displayed in the given label by 1.
+     * <p>
+     * This is typically called when a player wins or when a tie occurs
+     *
+     * @param lblScore the label whose score text should be updated (e.g. "Score:
+     *                 3")
+     */
     public void setScore(Label lblScore) {
 
         String score = lblScore.getText();
@@ -528,10 +727,26 @@ public class Mode1 implements Initializable, InitializableWithData {
 
     }
 
+    /**
+     * Extracts and returns only the symbol ("X" or "O") from a given string.
+     * <p>
+     * Useful to determine which symbol is referenced in label content.
+     *
+     * @param score the full label string (e.g. "Streak by X: 6")
+     * @return the character "X" or "O", if present
+     */
     public String makeCleanScore(String score) {
         return score.replaceAll("[^0-9]", "");
     }
 
+    /**
+     * Increments the score of the player who owns the current symbol.
+     * <p>
+     * If the symbol is "X", it updates the human player’s score.
+     * If the symbol is "O", it updates the robot’s score.
+     *
+     * @param currentSymbol the symbol of the current player ("X" or "O")
+     */
     public String makeCleanSymbol(String score) {
         return score.replaceAll("[^XO]", "");
     }

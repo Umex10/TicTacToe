@@ -6,12 +6,11 @@ import java.util.List;
 public class Session {
 
     private List<Game> games;
-    private List<String> winners;
+
     private List<String> streak;
 
     public Session() {
         this.games = new ArrayList<>();
-        this.winners = new ArrayList<>();
         this.streak = new ArrayList<>();
     }
 
@@ -19,16 +18,16 @@ public class Session {
         this.games.add(game);
     }
 
-    public void addWinner(String symbol) {
-        this.winners.add(symbol);
-    }
-
     public void addToStreak(String symbol) {
         this.streak.add(symbol);
     }
 
-    public void getGames() {
-        System.out.println("current games: " + this.games);
+    public List<Game> returnGames() {
+        return this.games;
+    }
+
+    public void returnResults() {
+        System.out.println(this.games.toString());
     }
 
     public void getStreak() {
