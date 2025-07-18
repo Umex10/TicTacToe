@@ -2,8 +2,6 @@ package at.fhj.msd.controller;
 
 import java.io.IOException;
 import java.net.URL;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 
 import java.util.ResourceBundle;
 

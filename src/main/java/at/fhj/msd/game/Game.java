@@ -107,6 +107,7 @@ public class Game implements Serializable {
         }
     }
 
+    
     public boolean checkWin(GamePlayer gamePlayer) {
 
         int[][][] solution = {
@@ -218,8 +219,6 @@ public class Game implements Serializable {
      * </ul>
      */
     public void updateGame() {
-
-        System.out.println("Real Player was called!");
 
         if (this.checkWin(this.currentPlayer)) {
             this.setWinner(this.currentPlayer);

@@ -1,7 +1,6 @@
 package at.fhj.msd.model;
 
 import java.io.Serializable;
-import java.util.HashMap;
 
 public class SignUpObject implements Serializable {
 
