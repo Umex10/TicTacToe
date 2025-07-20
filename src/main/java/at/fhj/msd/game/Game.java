@@ -28,18 +28,19 @@ public class Game implements Serializable {
     public boolean isWin;
     public boolean isTie;
 
-    private Button[][] btnArray;
+    public String[][] field;
 
     /**
      * Constructs a new Game instance with the provided button grid.
      * 
-     * @param btnArray A 3x3 array of JavaFX Buttons representing the game board.
+     * @param field A 3x3 array of JavaFX Buttons representing the game board.
      */
-    public Game(Button[][] btnArray) {
-        this.btnArray = btnArray;
+    public Game(String[][] field) {
+        this.field = field;
         this.winner = null;
         this.looser = null;
-
+        this.isWin = false;
+        this.isTie = false;
     }
 
     /**
@@ -107,7 +108,6 @@ public class Game implements Serializable {
         }
     }
 
-    
     public boolean checkWin(GamePlayer gamePlayer) {
 
         int[][][] solution = {
@@ -167,7 +167,7 @@ public class Game implements Serializable {
             for (int j = 0; j < solution[i].length; j++) {
                 int row = solution[i][j][0];
                 int column = solution[i][j][1];
-                if (!btnArray[row][column].getText().equals(gamePlayer.getSymbol())) {
+                if (!field[row][column].equals(gamePlayer.getSymbol())) {
                     win = false;
                     this.isWin = false;
                 }
@@ -187,9 +187,9 @@ public class Game implements Serializable {
 
     public boolean checkTie() {
         boolean tie = true;
-        for (int i = 0; i < btnArray.length; i++) {
-            for (int j = 0; j < btnArray[i].length; j++) {
-                if (btnArray[i][j].getText().isEmpty()) {
+        for (int i = 0; i < field.length; i++) {
+            for (int j = 0; j < field[i].length; j++) {
+                if (field[i][j].isEmpty()) {
                     tie = false;
                     this.isTie = false;
                 }

@@ -1,12 +1,12 @@
 package at.fhj.msd.game;
 
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Session {
+public class Session implements Serializable  {
 
     private List<Game> games;
-
     private List<String> streak;
 
     public Session() {

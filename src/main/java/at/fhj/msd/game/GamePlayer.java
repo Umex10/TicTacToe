@@ -1,5 +1,7 @@
 package at.fhj.msd.game;
 
+import java.io.Serializable;
+
 import at.fhj.msd.model.Player;
 
 /**
@@ -12,7 +14,7 @@ import at.fhj.msd.model.Player;
  * their turn.
  * </p>
  */
-public class GamePlayer {
+public class GamePlayer implements Serializable {
 
     private Player player;
     private String symbol;
@@ -53,9 +55,9 @@ public class GamePlayer {
     @Override
     public String toString() {
         if (this.moveStrategy == null) {
-            return this.player.getName();
+            return String.format("GAMEPLAYER --- Player name: %s", this.player.getName());
         } else {
-            return "Robot";
+            return String.format("GAMEPLAYER --- Robot");
         }
     }
 
