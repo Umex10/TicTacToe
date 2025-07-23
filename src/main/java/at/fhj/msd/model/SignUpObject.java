@@ -2,9 +2,26 @@ package at.fhj.msd.model;
 
 import java.io.Serializable;
 
+/**
+ * Represents the data object used for user registration in the Tic Tac Toe
+ * application.
+ * <p>
+ * This class encapsulates the user's registration details, including name,
+ * email,
+ * registration key, confirmation key, and a unique ID.
+ * It is used to transfer registration data between the client and server when a
+ * user
+ * successfully registers.
+ * </p>
+ * <p>
+ * The {@code SignUpObject} is serializable, allowing it to be sent over the
+ * network
+ * as part of the registration process.
+ *
+ */
 public class SignUpObject implements Serializable {
 
-    //private HashMap<String, String> map;
+    // private HashMap<String, String> map;
     private String name;
     private String email;
     private String key;
@@ -18,14 +35,8 @@ public class SignUpObject implements Serializable {
         this.key = key;
         this.confirmKey = confirmKey;
         this.id = "";
-        /*this.map = new HashMap<>();
-        map.put(email, key);*/
 
     }
-
-    /*public HashMap<String, String> getMap() {
-        return this.map;
-    }*/
 
     public String getName() {
         return this.name;
@@ -51,10 +62,12 @@ public class SignUpObject implements Serializable {
         this.id = id;
     }
 
-    @Override   
+    @Override
     public boolean equals(Object other) {
-        if (this == other) return true;
-        if (!(other instanceof SignUpObject)) return false;
+        if (this == other)
+            return true;
+        if (!(other instanceof SignUpObject))
+            return false;
         SignUpObject signUpObject = (SignUpObject) other;
         return this.email.equals(signUpObject.getEmail());
     }

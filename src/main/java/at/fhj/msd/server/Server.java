@@ -4,7 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
-import java.lang.ProcessHandle.Info;
+
 import java.lang.reflect.Type;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -13,7 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.security.SecureRandom;
 import java.util.ArrayList;
-import java.util.Arrays;
+
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -21,29 +21,38 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
-import at.fhj.msd.game.EasyMove;
-import at.fhj.msd.game.Game;
-import at.fhj.msd.game.GameDetails;
-import at.fhj.msd.game.GamePlayer;
-import at.fhj.msd.game.GameSession;
-import at.fhj.msd.game.HardMove;
-import at.fhj.msd.game.Information;
-import at.fhj.msd.game.MediumMove;
-import at.fhj.msd.game.Move;
-import at.fhj.msd.game.MoveMessage;
-import at.fhj.msd.game.MoveStrategy;
+import at.fhj.msd.game.dto.GameDetails;
+import at.fhj.msd.game.dto.Information;
+import at.fhj.msd.game.dto.LeaderboardManager;
+import at.fhj.msd.game.dto.Move;
+import at.fhj.msd.game.dto.MoveMessage;
+import at.fhj.msd.game.engine.Game;
+import at.fhj.msd.game.engine.GamePlayer;
+import at.fhj.msd.game.engine.GameSession;
+import at.fhj.msd.game.strategy.EasyMove;
+import at.fhj.msd.game.strategy.HardMove;
+import at.fhj.msd.game.strategy.MediumMove;
+import at.fhj.msd.game.strategy.MoveStrategy;
+import at.fhj.msd.model.LeaderboardObject;
 import at.fhj.msd.model.LoginObject;
 import at.fhj.msd.model.Player;
 import at.fhj.msd.model.SignUpObject;
 
 /**
  * The {@code Server} class handles incoming client connections and processes
- * login
- * and signup requests.
+ * login, signup, and game requests for a TicTacToe application.
  * <p>
  * It listens for connections over a TCP socket and uses object streams for
- * communication.
- * Client data is persisted to local JSON files.
+ * communication. The server manages player accounts, leaderboard data, and
+ * game sessions, persisting data to local JSON files.
+ * <p>
+ * Supported features:
+ * <ul>
+ * <li>Player login and signup</li>
+ * <li>Game session management (singleplayer and multiplayer)</li>
+ * <li>Leaderboard tracking and updates</li>
+ * <li>Game logic and move processing for TicTacToe</li>
+ * </ul>
  */
 public class Server {
 
@@ -51,8 +60,11 @@ public class Server {
     private int count;
     private List<SignUpObject> signUpObjects;
     private List<Player> players;
+    private List<LeaderboardObject> leaderboard;
 
     Map<String, GameSession> games = new ConcurrentHashMap<>();
+
+    // ? <<<--->>> Server Initialization & Startup <<<--->>>
 
     /**
      * Constructs a new server instance on the specified port.
@@ -69,7 +81,7 @@ public class Server {
         this.count = 0;
         this.signUpObjects = new ArrayList<>();
         this.players = new ArrayList<>();
-
+        this.leaderboard = new ArrayList<>();
     }
 
     /**
@@ -97,30 +109,15 @@ public class Server {
         }
     }
 
+    // ? <<<--->>> Client Handling & Management <<<--->>>
+
     /**
      * Handles communication with a single client through the given socket.
      * <p>
-     * This method continuously listens for objects sent by the client and processes
-     * them based on their type:
-     * <ul>
-     * <li>If the received object is a {@link LoginObject}, it attempts to log in
-     * the client.
-     * Upon successful login, it enters a loop to continuously call {@code update}
-     * to
-     * handle further client-server communication.</li>
-     * <li>If the received object is a {@link SignUpObject}, it attempts to register
-     * a new user.
-     * Upon successful signup, it also enters a loop to continuously call
-     * {@code update}.</li>
-     * </ul>
-     * <p>
-     * The method uses try-with-resources to automatically manage input and output
-     * streams,
-     * ensuring they are properly closed when finished or upon exceptions.
-     * <p>
-     * If an {@link IOException} or {@link ClassNotFoundException} occurs,
-     * an error message is printed and the stack trace is logged.
-     * 
+     * Processes login and signup requests, then enters the game menu loop
+     * for further client-server communication (game, leaderboard, etc.).
+     * Streams are managed with try-with-resources.
+     *
      * @param socket the socket connected to the client
      */
     public void handleClient(Socket socket) {
@@ -135,20 +132,18 @@ public class Server {
                     LoginObject loginObject = (LoginObject) obj;
                     boolean loginStatus = handleLogin(oos, ois, loginObject);
                     if (loginStatus) {
-                        while (true) {
-                            update(oos, ois);
-                        }
+
+                        gameMenu(oos, ois);
 
                     }
                 }
                 if (obj instanceof SignUpObject) {
                     SignUpObject signUpObject = (SignUpObject) obj;
-                    handleSignUp(oos, ois, signUpObject);
                     boolean signUpStatus = handleSignUp(oos, ois, signUpObject);
                     if (signUpStatus) {
-                        while (true) {
-                            update(oos, ois);
-                        }
+
+                        gameMenu(oos, ois);
+
                     }
 
                 }
@@ -163,6 +158,8 @@ public class Server {
         }
 
     }
+
+    // ? <<<--->>> Authentication & Account Management <<<--->>>
 
     /**
      * Processes a login attempt by verifying the provided credentials.
@@ -185,8 +182,8 @@ public class Server {
         System.out.println("handling login...");
 
         String email = loginObject.getEmail();
-        if (checkForAccount(email)) {
-            if (checkKey(loginObject.getKey())) {
+        if (checkForSignUpAccount(email)) {
+            if (checkKey(loginObject)) {
                 System.out.println("Successfully logged in");
                 writeToClient(oos, true);
                 Player player = getPlayer(email);
@@ -199,7 +196,7 @@ public class Server {
 
         }
 
-        System.out.println("The login account was not found unfortunately");
+        System.out.println("The login account was not found unfortunately \n");
         writeToClient(oos, false);
         return false;
     }
@@ -224,286 +221,30 @@ public class Server {
      */
     public boolean handleSignUp(ObjectOutputStream oos, ObjectInputStream ois, SignUpObject signUpObject) {
 
-        System.out.println("handling handleSignUP...");
+        System.out.println("handling SignUp...");
 
         String email = signUpObject.getEmail();
-        if (checkForAccount(email)) {
-            System.out.println("You already have an account!");
+        if (checkForSignUpAccount(email)) {
+            System.out.println("You already have an account! \n");
             writeToClient(oos, true);
             return false;
         }
 
         signUpObject.setId(uniqueID(6));
-        System.out.println("Adding new account to list");
+        System.out.println("Adding new account to the signUpObject list\n");
         this.signUpObjects.add(signUpObject);
 
         String json = jsonSignUp(this.signUpObjects);
 
         writeToFile("data/data.json", json);
 
-        System.out.println("Haloooooooooooooooo");
         writeToClient(oos, false);
 
         Player player = new Player(signUpObject.getId(), signUpObject.getName());
-        getCurrentPlayers();
-        this.players.add(player);
+        writePlayerListToFile(player);
         sendPlayer(oos, player);
-
-        String jsonPlayer = jsonPlayer(this.players);
-
-        writeToFile("data/player.json", jsonPlayer);
         return true;
 
-    }
-
-    /**
-     * Initializes and manages a new game session with the connected client.
-     * <p>
-     * Reads {@link GameDetails} from the client, assigns a unique game ID,
-     * creates the game and players, sets up the difficulty and move strategies,
-     * and starts the game loop by calling
-     * {@link #gameMessages(ObjectOutputStream, ObjectInputStream, GameSession)}.
-     *
-     * @param oos the output stream to the client
-     * @param ois the input stream from the client
-     */
-    private void update(ObjectOutputStream oos, ObjectInputStream ois) {
-        try {
-
-            Object object = ois.readObject();
-            GameDetails details = (GameDetails) object;
-            String id = uniqueID(8);
-            details.gameID = id;
-            clearAndWrite(oos, details);
-
-            Game game = new Game(details.boardstate);
-            game.setSession(details.session);
-
-            String difficulty = details.difficulty;
-            Player player = details.player;
-            MoveStrategy moveStrategy;
-
-            if (difficulty.equals("Easy")) {
-                moveStrategy = new EasyMove();
-            } else if (difficulty.equals("Medium")) {
-                moveStrategy = new MediumMove();
-            } else {
-                moveStrategy = new HardMove();
-            }
-
-            GamePlayer gamePlayer1;
-            GamePlayer gamePlayer2;
-
-            if (game.start() == 0) {
-                gamePlayer1 = new GamePlayer(player, "X", null, true);
-
-                gamePlayer2 = new GamePlayer(null, "O", moveStrategy, false);
-
-                game.setGamePlayer(gamePlayer1, gamePlayer2);
-                game.currentPlayer = gamePlayer1;
-
-                clearAndWrite(oos, "X_STARTS");
-
-            } else {
-                gamePlayer1 = new GamePlayer(player, "X", null, false);
-
-                gamePlayer2 = new GamePlayer(null, "O", moveStrategy, true);
-
-                game.setGamePlayer(gamePlayer1, gamePlayer2);
-
-                game.currentPlayer = gamePlayer2;
-                clearAndWrite(oos, "O_STARTS");
-            }
-
-            GameSession gameSession = new GameSession(id, game, moveStrategy);
-            games.put(id, gameSession);
-
-            gameMessages(oos, ois, gameSession);
-
-        } catch (
-
-        ClassNotFoundException e) {
-
-            e.printStackTrace();
-        } catch (IOException e) {
-            System.out.println(
-                    "Error occured while writing or reading to/from client. --> Creating new GameDetails object");
-            e.printStackTrace();
-        }
-
-    }
-
-    /**
-     * Manages the main game message loop between server and client.
-     * <p>
-     * Processes incoming messages related to moves, game state updates, and control
-     * commands.
-     * Responds accordingly by updating game state, sending acknowledgments, or
-     * terminating the session.
-     *
-     * @param oos         the output stream to the client
-     * @param ois         the input stream from the client
-     * @param gameSession the current game session associated with the client
-     */
-    private void gameMessages(ObjectOutputStream oos, ObjectInputStream ois, GameSession gameSession) {
-        try {
-            boolean status = true;
-            while (status) {
-                Object object = ois.readObject();
-                if (object instanceof MoveMessage) {
-                    MoveMessage moveMessage = (MoveMessage) object;
-                    String gameID = moveMessage.gameID;
-                    System.out.println(moveMessage);
-                    GameSession gameSession2 = games.get(gameID);
-
-                    if (!gameSession2.equals(gameSession)) {
-                        System.out.println("Error");
-                        return;
-                    }
-
-                    String action = moveMessage.action;
-                    Game game = gameSession2.game;
-
-                    if (action.equals("MOVE_robot")) {
-
-                        Move move = gameSession.moveStrategy.makeMove(game.field);
-                        game.field[move.r][move.c] = "O";
-                        clearAndWrite(oos, move);
-
-                    } else if (action.equals("MOVE_player")) {
-
-                        if (game.field[moveMessage.row][moveMessage.col].isEmpty()) {
-                            game.field[moveMessage.row][moveMessage.col] = "X";
-
-                            Information info = new Information(gameID, "MOVE_ok");
-                            System.out.println("Sending information object...");
-                            System.out.println(info);
-                            clearAndWrite(oos, info);
-                            System.out.println("Sending array to client!");
-
-                            System.out.println("Sending array.....................");
-                            System.out.println("Arrays Sended!");
-
-                        } else {
-                            Information info = new Information(gameID, "MOVE_notok");
-                            clearAndWrite(oos, info);
-                            return;
-                        }
-                    }
-
-                } else if (object instanceof Information) {
-                    Information info = (Information) object;
-                    String gameID = info.gameID;
-                    GameSession gameSession2 = games.get(gameID);
-
-                    if (!gameSession2.equals(gameSession)) {
-
-                        return;
-                    }
-
-                    String action = info.action;
-                    Game game = gameSession2.game;
-                    if (action.equals("Current Gameplayer")) {
-
-                        clearAndWrite(oos, game.currentPlayer);
-                    } else if (action.equals("Win-Tie Status")) {
-
-                        clearAndWrite(oos, game.isWin);
-
-                        clearAndWrite(oos, game.isTie);
-                    } else if (action.equals("UPDATE_game")) {
-                        game.updateGame();
-                    } else if (action.equals("Get Current Array")) {
-                        clearAndWrite(oos, game.field);
-                    } else if (action.equals("WINNER")) {
-                        String winner = game.getWinner().getSymbol();
-                        clearAndWrite(oos, winner);
-                    } else if (action.equals("RESTART")) {
-
-                        status = false;
-                        break;
-                    }
-
-                }
-
-            }
-        } catch (ClassNotFoundException e) {
-
-            e.printStackTrace();
-        } catch (IOException e) {
-
-            e.printStackTrace();
-        }
-    }
-
-    public void clearAndWrite(ObjectOutputStream oos, Object object) {
-        try {
-            oos.reset();
-            oos.writeObject(object);
-            oos.flush();
-
-        } catch (IOException e) {
-            System.out.println("Error occured while writing to the client");
-            e.printStackTrace();
-        }
-
-    }
-
-    /**
-     * Writes the given content to the specified file path.
-     *
-     * @param filePath the path to the file
-     * @param content  the string content to write
-     */
-    public void writeToFile(String filePath, String content) {
-
-        try {
-            System.out.println("writing new account to file");
-            Files.writeString(Paths.get(filePath), content);
-
-        } catch (IOException e) {
-            System.out.println("Error while writing into file");
-            e.printStackTrace();
-        }
-
-    }
-
-    /**
-     * Sends a boolean value to the client, typically to indicate success or
-     * failure.
-     *
-     * @param oos    the output stream to the client
-     * @param status the boolean value to send
-     */
-    public void writeToClient(ObjectOutputStream oos, boolean status) {
-        try {
-            System.out.println("Sending boolean");
-            oos.writeObject(status);
-            oos.flush();
-
-        } catch (IOException e) {
-            System.out.println("Error while sending data to client");
-            e.printStackTrace();
-        }
-
-    }
-
-    /**
-     * Sends a {@link Player} object to the client.
-     *
-     * @param oos    the output stream to the client
-     * @param player the player object to send
-     */
-    public void sendPlayer(ObjectOutputStream oos, Player player) {
-        try {
-            System.out.println("Sending player");
-            oos.writeObject(player);
-            oos.flush();
-
-        } catch (IOException e) {
-            System.out.println("Error while sending player object to client");
-            e.printStackTrace();
-        }
     }
 
     /**
@@ -513,29 +254,24 @@ public class Server {
      * @return {@code true} if an account with the email exists, {@code false}
      *         otherwise
      */
-    public boolean checkForAccount(String email) {
+    public boolean checkForSignUpAccount(String email) {
 
-        boolean status = false;
+        getCurrentSignUpList();
 
-        getCurentList();
-
-        System.out.println("Checking if new list is empty");
+        System.out.println("Checking if new list is empty inside checkForSignUpAccount...\n");
 
         if (this.signUpObjects.isEmpty()) {
             System.out.println("new list is empty");
-            return status;
+            return false;
         }
 
         for (SignUpObject item : this.signUpObjects) {
-            System.out.println("checking if current item is equal to new created object");
             if (item.getEmail().equals(email)) {
-                status = true;
-                System.out.println("status" + status);
-                return status;
+                return true;
             }
 
         }
-        return status;
+        return false;
 
     }
 
@@ -545,21 +281,17 @@ public class Server {
      * @param key the key to verify
      * @return {@code true} if the key is valid, {@code false} otherwise
      */
-    public boolean checkKey(String key) {
-
-        boolean status = false;
+    public boolean checkKey(LoginObject loginObject) {
 
         for (SignUpObject item : this.signUpObjects) {
-            System.out.println("Checking if key is equal to login");
-            if (item.getKey().equals(key)) {
-                status = true;
-                System.out.println("status" + status);
-                return status;
+            if (item.getEmail().equals(loginObject.getEmail())) {
+                if (item.getKey().equals(loginObject.getKey())) {
+                    return true;
+                }
             }
-
         }
 
-        return status;
+        return false;
     }
 
     /**
@@ -604,7 +336,6 @@ public class Server {
         boolean status = false;
 
         for (SignUpObject item : this.signUpObjects) {
-            System.out.println("Checking if key is equal to login");
             if (item.getId().equals(id)) {
                 status = true;
                 return status;
@@ -619,29 +350,24 @@ public class Server {
      * Reads the signup data JSON file and initializes the signup list.
      * If the file is empty or not readable, the list remains unchanged.
      */
-    public void getCurentList() {
-        Gson gs = new Gson();
+    public void getCurrentSignUpList() {
 
         try {
+            Gson gs = new Gson();
             File file2 = new File("data/data.json");
             System.out.println(file2.getAbsolutePath());
             String content = Files.readString(Paths.get("data/data.json"));
 
-            System.out.println("Checkig if content is ''");
             if (content.equals("")) {
                 System.out.println("content is " + content);
                 return;
             }
-
-            System.out.println("content is not zero. handling Typesafety");
 
             Type foundListType = new TypeToken<ArrayList<SignUpObject>>() {
             }.getType();
 
             List<SignUpObject> newList = gs.fromJson(content, foundListType);
             this.signUpObjects = newList;
-
-            System.out.println("Initialized new list: " + this.signUpObjects);
 
         } catch (IOException e) {
 
@@ -652,23 +378,31 @@ public class Server {
     }
 
     /**
+     * Adds a new player to the persistent player list and writes it to file.
+     *
+     * @param player the player to add
+     */
+    public void writePlayerListToFile(Player player) {
+        getCurrentPlayers();
+        this.players.add(player);
+        String jsonPlayer = jsonPlayer(this.players);
+        writeToFile("data/player.json", jsonPlayer);
+    }
+
+    /**
      * Reads the player data JSON file and initializes the player list.
      * If the file is empty or not readable, the list remains unchanged.
      */
     public void getCurrentPlayers() {
-        Gson gs = new Gson();
 
         try {
-
+            Gson gs = new Gson();
             String content = Files.readString(Paths.get("data/player.json"));
 
-            System.out.println("Checkig if content is ''");
             if (content.equals("")) {
                 System.out.println("content is " + content);
                 return;
             }
-
-            System.out.println("content is not zero. handling Typesafety");
 
             Type foundListType = new TypeToken<ArrayList<Player>>() {
             }.getType();
@@ -676,14 +410,41 @@ public class Server {
             List<Player> newList = gs.fromJson(content, foundListType);
             this.players = newList;
 
-            System.out.println("Initialized new list: " + this.players);
-
         } catch (IOException e) {
 
             System.out.println("Error while reading current data.json to recieve current Players");
             e.printStackTrace();
 
         }
+    }
+
+    /**
+     * Retrieves the {@link Player} object associated with the given email.
+     * Loads the current players and signup objects before searching.
+     *
+     * @param email the email address of the player to retrieve
+     * @return the Player object if found, {@code null} otherwise
+     */
+    public Player getPlayer(String email) {
+
+        getCurrentPlayers();
+
+        for (SignUpObject item : this.signUpObjects) {
+            if (item.getEmail().equals(email)) {
+                String id = item.getId();
+
+                for (Player player : this.players) {
+                    if (player.getId().equals(id)) {
+                        return player;
+                    }
+                }
+
+            }
+
+        }
+
+        System.out.println("player id was not found! inside getPlayer...");
+        return null;
     }
 
     /**
@@ -711,38 +472,581 @@ public class Server {
         return json;
     }
 
+    // ? <<<--->>> Leaderboard Management <<<--->>>
+
     /**
-     * Retrieves the {@link Player} object associated with the given email.
-     * Loads the current players and signup objects before searching.
+     * Handles leaderboard requests from the client, sending the current leaderboard
+     * and waiting for a termination signal.
      *
-     * @param email the email address of the player to retrieve
-     * @return the Player object if found, {@code null} otherwise
+     * @param oos the output stream to the client
+     * @param ois the input stream from the client
      */
-    public Player getPlayer(String email) {
+    public void handleLeaderboard(ObjectOutputStream oos, ObjectInputStream ois) {
 
-        getCurrentPlayers();
+        clearAndWrite(oos, LeaderboardManager.getLeaderboardList());
 
-        for (SignUpObject item : this.signUpObjects) {
-            System.out.println("checking if current item is equal to new created object");
-            if (item.getEmail().equals(email)) {
-                String id = item.getId();
-                System.out.println("The id: " + id);
-
-                System.out.println(players);
-
-                for (Player player : this.players) {
-                    System.out.println("getting player object");
-                    if (player.getId().equals(id)) {
-                        return player;
-                    }
+        while (true) {
+            try {
+                Object object = ois.readObject();
+                if (object instanceof Boolean) {
+                    break;
                 }
 
+            } catch (ClassNotFoundException e) {
+                System.out.println("The casting class was not found inside handleLeaderboard");
+                e.printStackTrace();
+            } catch (IOException e) {
+                System.out.println("Error while reading messages from client inside handleLeaderboard");
+                e.printStackTrace();
+            }
+        }
+
+    }
+
+    /**
+     * Adds a new leaderboard entry for a player if not already present.
+     *
+     * @param leaderboardObject the leaderboard entry to add
+     */
+    public void handleLeaderboardObject(LeaderboardObject leaderboardObject) {
+
+        String playerID = leaderboardObject.getPlayerID();
+
+        if (checkForLeaderboardObject(playerID)) {
+            System.out.println("I have found you! \n");
+            return;
+        }
+
+        this.leaderboard.add(leaderboardObject);
+        System.out.println(this.leaderboard);
+
+        String json = jsonLeaderboard(this.leaderboard);
+        writeToFile("data/leaderboard.json", json);
+    }
+
+    /**
+     * Creates a leaderboard entry for a GamePlayer (real or robot).
+     *
+     * @param gameplayer the GamePlayer to create an entry for
+     * @param isRobot    true if the player is the robot, false otherwise
+     */
+    public void createLeaderboardObject(GamePlayer gameplayer, boolean isRobot) {
+
+        LeaderboardObject leaderboardObject;
+
+        if (!isRobot) {
+            String playerID = gameplayer.getPlayer().getId();
+            String name = gameplayer.getPlayer().getName();
+            leaderboardObject = new LeaderboardObject(playerID, name);
+
+        } else {
+            leaderboardObject = new LeaderboardObject("#ROBOT", "ROBOT");
+        }
+
+        handleLeaderboardObject(leaderboardObject);
+
+    }
+
+    /**
+     * Checks if a leaderboard entry exists for the given player ID.
+     *
+     * @param playerID the player ID to check
+     * @return {@code true} if an entry exists, {@code false} otherwise
+     */
+    public boolean checkForLeaderboardObject(String playerID) {
+
+        if (this.leaderboard.isEmpty()) {
+            System.out.println("Leaderboard list is empty!\n");
+            return false;
+        }
+
+        for (LeaderboardObject item : this.leaderboard) {
+            if (item.getPlayerID().equals(playerID)) {
+                return true;
+            }
+
+        }
+        return false;
+
+    }
+
+    /**
+     * Retrieves the leaderboard entry for the given player ID.
+     *
+     * @param playerID the player ID to search for
+     * @return the {@link LeaderboardObject} if found, {@code null} otherwise
+     */
+    public LeaderboardObject getLeaderboardObject(String playerID) {
+
+        for (LeaderboardObject item : this.leaderboard) {
+
+            if (item.getPlayerID().equals(playerID)) {
+                return item;
             }
 
         }
 
-        System.out.println("player id was not found!");
         return null;
+    }
+
+    /**
+     * Writes the current leaderboard list to the leaderboard file.
+     */
+    public void writeNewLeaderboardToFile() {
+        String json = jsonLeaderboard(this.leaderboard);
+        writeToFile("data/leaderboard.json", json);
+    }
+
+    /**
+     * Reads the leaderboard data JSON file and initializes the leaderboard list.
+     * If the file is empty or not readable, the list remains unchanged.
+     */
+    public void getCurrentLeaderboard() {
+
+        try {
+            Gson gs = new Gson();
+            String content = Files.readString(Paths.get("data/leaderboard.json"));
+
+            if (content.isEmpty()) {
+                return;
+            }
+
+            System.out.println("TypefoundlistType");
+            Type foundListType = new TypeToken<ArrayList<LeaderboardObject>>() {
+            }.getType();
+
+            List<LeaderboardObject> newList = gs.fromJson(content, foundListType);
+
+            this.leaderboard = newList;
+
+        } catch (IOException e) {
+            System.out.println("Error whiel reading current Leaderboard");
+            e.printStackTrace();
+
+        }
+    }
+
+    /**
+     * Converts the current leaderboard list to a JSON string.
+     *
+     * @param leaderboard the list of leaderboard entries to convert
+     * @return the JSON string representation of leaderboard entries
+     */
+    public String jsonLeaderboard(List<LeaderboardObject> leaderboard) {
+        Gson gs = new Gson();
+        String json = gs.toJson(leaderboard);
+        return json;
+    }
+
+    // ? <<<--->>> Game Session Management <<<--->>>
+
+    /**
+     * Main menu loop for game mode selection and leaderboard access.
+     * <p>
+     * Handles requests for singleplayer, multiplayer, leaderboard, and leaderboard
+     * updates.
+     *
+     * @param oos the output stream to the client
+     * @param ois the input stream from the client
+     */
+    public void gameMenu(ObjectOutputStream oos, ObjectInputStream ois) {
+
+        try {
+            while (true) {
+
+                getCurrentLeaderboard();
+                LeaderboardManager.setLeaderboardList(this.leaderboard);
+
+                Object object = ois.readObject();
+                String gamemode = (String) object;
+
+                System.out.println("Selecting Game mode...");
+
+                if (gamemode.equals("Mode1")) {
+                    System.out.println("Accessing Mode1... \n");
+                    updateMode1(oos, ois);
+                } else if (gamemode.equals("Mode2")) {
+                    System.out.println("Accessing Mode2... \n");
+                    updateMode2(oos, ois);
+                } else if (gamemode.equals("Leaderboard")) {
+                    System.out.println("Accessing Leaderboard... \n");
+                    handleLeaderboard(oos, ois);
+                } else if (gamemode.equals("UPDATE_list")) {
+                    writeNewLeaderboardToFile();
+                }
+            }
+
+        } catch (ClassNotFoundException e) {
+
+            e.printStackTrace();
+        } catch (IOException e) {
+            System.out.println("Error occured whil recievig object to decide wich gamemode the user wants to play.");
+            e.printStackTrace();
+        }
+
+    }
+
+    /**
+     * Initializes and manages a new singleplayer game session with the connected
+     * client.
+     * <p>
+     * Reads {@link GameDetails} from the client, assigns a unique game ID,
+     * creates the game and players, sets up the difficulty and move strategies,
+     * and starts the game loop by calling
+     * {@link #gameMessages(ObjectOutputStream, ObjectInputStream, GameSession)}.
+     *
+     * @param oos the output stream to the client
+     * @param ois the input stream from the client
+     */
+    public void updateMode1(ObjectOutputStream oos, ObjectInputStream ois) {
+        try {
+            Object object = ois.readObject();
+            System.out.println("Creating new GameDetails object inside updateMode1...");
+            GameDetails details = (GameDetails) object;
+            String id = uniqueID(8);
+            details.gameID = id;
+            clearAndWrite(oos, details);
+
+            Game game = new Game(details.boardstate);
+            game.setSession(details.session);
+
+            String difficulty = details.difficulty;
+            Player player = details.player;
+            MoveStrategy moveStrategy;
+
+            if (difficulty.equals("Easy")) {
+                moveStrategy = new EasyMove();
+            } else if (difficulty.equals("Medium")) {
+                moveStrategy = new MediumMove();
+            } else {
+                moveStrategy = new HardMove();
+            }
+
+            GamePlayer gamePlayer1 = new GamePlayer(player, "X", null, true);
+            System.out.println(player.getId());
+
+            Player robotPlayer = new Player("#ROBOT", "Robot");
+            getCurrentPlayers();
+            boolean robotIsPlayer = false;
+            for (Player p : this.players) {
+                if (p.getId().equals(robotPlayer.getId())) {
+                    robotIsPlayer = true;
+                }
+            }
+            if (!robotIsPlayer) {
+                writePlayerListToFile(robotPlayer);
+            }
+
+            GamePlayer gamePlayer2 = new GamePlayer(robotPlayer, "O", moveStrategy, false);
+            Information whoStarts;
+
+            if (game.start() == 0) {
+
+                // not chaging turns... staying the same
+
+                game.setGamePlayer(gamePlayer1, gamePlayer2);
+                game.currentPlayer = gamePlayer1;
+
+                whoStarts = new Information(id, "X_STARTS");
+                clearAndWrite(oos, whoStarts);
+
+            } else {
+
+                // changing turns
+
+                gamePlayer1.setMyTurn(false);
+                gamePlayer2.setMyTurn(true);
+
+                game.setGamePlayer(gamePlayer1, gamePlayer2);
+                game.currentPlayer = gamePlayer2;
+
+                whoStarts = new Information(id, "O_STARTS");
+                clearAndWrite(oos, whoStarts);
+            }
+
+            boolean hasAccount1 = checkForLeaderboardObject(gamePlayer1.getPlayer().getId());
+
+            boolean hasAccount2 = checkForLeaderboardObject(gamePlayer2.getPlayer().getId());
+
+            if (!hasAccount1) {
+                createLeaderboardObject(gamePlayer1, false);
+
+            }
+            if (!hasAccount2) {
+
+                createLeaderboardObject(gamePlayer2, true);
+            }
+
+            GameSession gameSession = new GameSession(id, game, moveStrategy);
+            games.put(id, gameSession);
+
+            gameMessages(oos, ois, gameSession);
+
+        } catch (
+
+        ClassNotFoundException e) {
+
+            e.printStackTrace();
+        } catch (IOException e) {
+            System.out.println(
+                    "Error occured while writing or reading to/from client. --> Creating new GameDetails object");
+            e.printStackTrace();
+        }
+
+    }
+
+    public void updateMode2(ObjectOutputStream oos, ObjectInputStream ois) {
+
+    }
+
+    /**
+     * Manages the main game message loop between server and client.
+     * <p>
+     * Processes incoming messages related to moves, game state updates, and control
+     * commands.
+     * Replys accordingly by updating game state, sending acknowledgments, or
+     * terminating the session.
+     *
+     * @param oos         the output stream to the client
+     * @param ois         the input stream from the client
+     * @param gameSession the current game session associated with the client
+     */
+    public void gameMessages(ObjectOutputStream oos, ObjectInputStream ois, GameSession gameSession) {
+        try {
+            boolean status = true;
+            while (status) {
+                Object object = ois.readObject();
+                if (object instanceof MoveMessage) {
+                    MoveMessage moveMessage = (MoveMessage) object;
+                    String gameID = moveMessage.gameID;
+                    GameSession gameSession2 = games.get(gameID);
+
+                    if (!gameSession2.equals(gameSession)) {
+                        return;
+                    }
+
+                    String action = moveMessage.action;
+                    Game game = gameSession2.game;
+
+                    if (action.equals("MOVE_ROBOT")) {
+                        Move move = gameSession.moveStrategy.makeMove(game.field);
+                        game.field[move.r][move.c] = "O";
+                        clearAndWrite(oos, move);
+
+                    } else if (action.equals("MOVE_PLAYER")) {
+
+                        if (game.field[moveMessage.row][moveMessage.col].isEmpty()) {
+                            game.field[moveMessage.row][moveMessage.col] = "X";
+
+                            Information info = new Information(gameID, "MOVE_OK");
+
+                            clearAndWrite(oos, info);
+
+                        } else {
+
+                            Information info = new Information(gameID, "MOVE_NOT_OK");
+                            clearAndWrite(oos, info);
+
+                            continue;
+                        }
+                    }
+
+                } else if (object instanceof Information) {
+                    Information info = (Information) object;
+                    String gameID = info.gameID;
+                    GameSession gameSession2 = games.get(gameID);
+
+                    if (!gameSession2.equals(gameSession)) {
+
+                        return;
+                    }
+
+                    String action = info.action;
+                    Game game = gameSession2.game;
+                    if (action.equals("GET_CURRENT_GAMEPLAYER")) {
+
+                        clearAndWrite(oos, game.currentPlayer);
+
+                    } else if (action.equals("GET_WIN_TIE_STATUS")) {
+
+                        clearAndWrite(oos, game.isWin);
+                        clearAndWrite(oos, game.isTie);
+
+                    } else if (action.equals("UPDATE_GAME")) {
+
+                        game.updateGame();
+                    } else if (action.equals("GET_CURRENT_ARRAY")) {
+
+                        clearAndWrite(oos, game.field);
+
+                    } else if (action.equals("GET_WINNER")) {
+
+                        String winner = game.getWinner().getSymbol();
+                        clearAndWrite(oos, winner);
+
+                    } else if (action.equals("UPDATE_LEADERBOARD_WIN")) {
+
+                        GamePlayer winner = game.getWinner();
+                        GamePlayer looser = game.getLooser();
+
+                        updateWinLoss(winner, looser);
+                        writeNewLeaderboardToFile();
+
+                    } else if (action.equals("UPDATE_LEADERBOARD_TIE")) {
+
+                        GamePlayer gamePlayer1 = game.getGamePlayer1();
+                        GamePlayer gamePlayer2 = game.getGamePlayer2();
+                        updateTie(gamePlayer1, gamePlayer2);
+
+                    } else if (action.equals("RESTART_GAME")) {
+
+                        status = false;
+                        break;
+                    }
+
+                }
+
+            }
+        } catch (ClassNotFoundException e) {
+
+            e.printStackTrace();
+        } catch (IOException e) {
+            System.out.println("Error while recieving a message dedicated to the active game...");
+            e.printStackTrace();
+        }
+    }
+
+    // ? <<<--->>> Game Statistics & Updates <<<--->>>
+
+    /**
+     * Updates win/loss statistics for the winner and loser in the leaderboard.
+     *
+     * @param winner the winning GamePlayer
+     * @param looser the losing GamePlayer
+     */
+    public void updateWinLoss(GamePlayer winner, GamePlayer looser) {
+
+        LeaderboardObject realPlayer;
+        LeaderboardObject robot = getLeaderboardObject("#ROBOT");
+
+        if (!winner.getPlayer().getId().equals("#ROBOT")) {
+
+            realPlayer = getLeaderboardObject(winner.getPlayer().getId());
+
+            realPlayer.updateStats("Won");
+            robot.updateStats("Loss");
+
+        } else {
+            realPlayer = getLeaderboardObject(looser.getPlayer().getId());
+
+            realPlayer.updateStats("Loss");
+            robot.updateStats("Won");
+        }
+
+    }
+
+    /**
+     * Updates tie statistics for both players in the leaderboard.
+     *
+     * @param gamePlayer1 the first GamePlayer
+     * @param gamePlayer2 the second GamePlayer
+     */
+    public void updateTie(GamePlayer gamePlayer1, GamePlayer gamePlayer2) {
+
+        LeaderboardObject realPlayer;
+        LeaderboardObject robot = getLeaderboardObject("#ROBOT");
+
+        if (!gamePlayer1.getPlayer().getId().equals("#ROBOT")) {
+            realPlayer = getLeaderboardObject(gamePlayer1.getPlayer().getId());
+
+            realPlayer.updateStats("Tie");
+            robot.updateStats("Tie");
+
+        } else {
+            realPlayer = getLeaderboardObject(gamePlayer2.getPlayer().getId());
+
+            realPlayer.updateStats("Tie");
+            robot.updateStats("Tie");
+        }
+
+    }
+
+    // ? <<<--->>> Communication & File Utilities <<<--->>>
+
+    /**
+     * Writes an object to the client, resetting the stream before sending.
+     *
+     * @param oos    the output stream to the client
+     * @param object the object to send
+     */
+    public void clearAndWrite(ObjectOutputStream oos, Object object) {
+        try {
+            oos.reset();
+            oos.writeObject(object);
+            oos.flush();
+
+        } catch (IOException e) {
+            System.out.println("Error occured while writing to the client");
+            e.printStackTrace();
+        }
+
+    }
+
+    /**
+     * Writes the given content to the specified file path.
+     *
+     * @param filePath the path to the file
+     * @param content  the string content to write
+     */
+    public void writeToFile(String filePath, String content) {
+
+        try {
+            System.out.println("writing new account to file inside writeToFile... \n");
+            Files.writeString(Paths.get(filePath), content);
+
+        } catch (IOException e) {
+            System.out.println("Error while writing into file");
+            e.printStackTrace();
+        }
+
+    }
+
+    /**
+     * Sends a boolean value to the client, typically to indicate success or
+     * failure.
+     *
+     * @param oos    the output stream to the client
+     * @param status the boolean value to send
+     */
+    public void writeToClient(ObjectOutputStream oos, boolean status) {
+        try {
+            System.out.println("Sending boolean inside writeToClient...\n");
+            oos.writeObject(status);
+            oos.flush();
+
+        } catch (IOException e) {
+            System.out.println("Error while sending data to client");
+            e.printStackTrace();
+        }
+
+    }
+
+    /**
+     * Sends a {@link Player} object to the client.
+     *
+     * @param oos    the output stream to the client
+     * @param player the player object to send
+     */
+    public void sendPlayer(ObjectOutputStream oos, Player player) {
+        try {
+            System.out.println("Sending player inside sendPlayer...\n");
+            oos.writeObject(player);
+            oos.flush();
+
+        } catch (IOException e) {
+            System.out.println("Error while sending player object to client");
+            e.printStackTrace();
+        }
     }
 
 }

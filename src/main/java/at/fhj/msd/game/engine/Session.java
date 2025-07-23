@@ -1,10 +1,22 @@
-package at.fhj.msd.game;
+package at.fhj.msd.game.engine;
 
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Session implements Serializable  {
+/**
+ * Represents a session in the Tic Tac Toe game.
+ * <p>
+ * This class manages the games played during a session and tracks the streaks of symbols
+ * (e.g., "X" or "O") for consecutive wins or plays. It provides functionality to add games,
+ * manage streaks, and retrieve session-related data.
+ * </p>
+ * <p>
+ * The {@code Session} class is serializable, allowing it to be persisted or transferred
+ * over the network as part of the game state.
+ * </p>
+ */
+public class Session implements Serializable {
 
     private List<Game> games;
     private List<String> streak;

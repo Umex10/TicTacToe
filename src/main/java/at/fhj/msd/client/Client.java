@@ -4,10 +4,6 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
-
-import at.fhj.msd.game.GameDetails;
-import at.fhj.msd.model.Player;
-
 /**
  * Client class to handle the connection and communication with the server.
  * It manages sending objects to the server and receiving responses like status
@@ -70,123 +66,33 @@ public class Client {
 
     }
 
+    /**
+     * Reads an object sent by the server.
+     * <p>
+     * This method waits for an object to be received from the server via the {@link ObjectInputStream}.
+     * It handles potential exceptions during the reading process, such as {@link IOException} or
+     * {@link ClassNotFoundException}, and returns the received object.
+     * </p>
+     * <p>
+     * If an error occurs during the reading process:
+     * <ul>
+     *   <li>An error message is printed to the console.</li>
+     *   <li>{@code null} is returned to indicate that the object could not be read.</li>
+     * </ul>
+     * </p>
+     *
+     * @return the object received from the server, or {@code null} if an error occurs
+     */
     public Object read() {
-
         try {
             Object object = ois.readObject();
             return object;
-
         } catch (IOException e) {
-            System.out.println("Error while reading object recieved from server");
+            System.out.println("Error while reading object received from server");
             e.printStackTrace();
             return null;
         } catch (ClassNotFoundException e) {
-            System.out.println("The class was not found while casting the sended object from the server");
-            e.printStackTrace();
-            return null;
-        }
-
-    }
-
-    /**
-     * Receives a Boolean status response from the server.
-     * This typically indicates success or failure of a previous request.
-     *
-     * @return the status received from the server, or {@code null} if an error
-     *         occurs
-     */
-    public Boolean getStatus() {
-        try {
-
-            Boolean status = (Boolean) ois.readObject();
-            return status;
-
-        } catch (IOException e) {
-            System.out.println("Error while recieving status information (boolean) from server");
-            e.printStackTrace();
-            return null;
-        } catch (ClassNotFoundException e) {
-            System.out.println("The class was not found while casting the sended object from the server");
-            e.printStackTrace();
-            return null;
-        }
-    }
-
-    /**
-     * Receives a Player object from the server.
-     * This is typically called after a successful login or signup operation.
-     *
-     * @return the Player object received from the server, or {@code null} if an
-     *         error occurs
-     */
-    public Player getPlayer() {
-        try {
-
-            Player player = (Player) ois.readObject();
-            return player;
-
-        } catch (IOException e) {
-            System.out.println("Error while recieving Player object from server");
-            e.printStackTrace();
-            return null;
-        } catch (ClassNotFoundException e) {
-            System.out.println("The class was not found while casting the sended object from the server");
-            e.printStackTrace();
-            return null;
-        }
-    }
-
-    /**
-     * Receives a {@link GameDetails} object from the server.
-     * <p>
-     * This method reads an object from the input stream and attempts to cast it
-     * to a {@code GameDetails} instance. It is used to obtain the current
-     * game state details sent by the server.
-     * </p>
-     *
-     * @return the {@code GameDetails} received from the server, or {@code null} if
-     *         an error occurs
-     */
-    public GameDetails getDetails() {
-        try {
-
-            GameDetails details = (GameDetails) ois.readObject();
-            return details;
-
-        } catch (IOException e) {
-            System.out.println("Error while recieving GameDetails information from server");
-            e.printStackTrace();
-            return null;
-        } catch (ClassNotFoundException e) {
-            System.out.println("The class was not found while casting the sended object from the server");
-            e.printStackTrace();
-            return null;
-        }
-    }
-
-    /**
-     * Receives a {@link String} message from the server.
-     * <p>
-     * This method reads an object from the input stream and attempts to cast it
-     * to a {@code String}. It is typically used to obtain textual messages or
-     * commands sent by the server.
-     * </p>
-     *
-     * @return the {@code String} message received from the server, or {@code null}
-     *         if an error occurs
-     */
-    public String getString() {
-        try {
-
-            String message = (String) ois.readObject();
-            return message;
-
-        } catch (IOException e) {
-            System.out.println("Error while recieving String message information from server");
-            e.printStackTrace();
-            return null;
-        } catch (ClassNotFoundException e) {
-            System.out.println("The class was not found while casting the sended object from the server");
+            System.out.println("The class was not found while casting the sent object from the server");
             e.printStackTrace();
             return null;
         }

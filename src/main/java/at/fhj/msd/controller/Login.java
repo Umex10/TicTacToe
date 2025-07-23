@@ -6,13 +6,12 @@ import java.net.URL;
 import java.util.ResourceBundle;
 
 import at.fhj.msd.client.Client;
-import at.fhj.msd.game.Session;
+import at.fhj.msd.game.engine.Session;
 import at.fhj.msd.model.LoginObject;
 import at.fhj.msd.model.Player;
 import at.fhj.msd.util.HashKey;
 import at.fhj.msd.util.InitializableWithData;
-import at.fhj.msd.util.SceneManager;
-
+import at.fhj.msd.util.scenemanager.SceneManager;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.event.ActionEvent;
@@ -29,6 +28,25 @@ import javafx.scene.image.ImageView;
 
 import javafx.scene.input.MouseEvent;
 
+/**
+ * Controller class for the Login view in the Tic Tac Toe application.
+ * <p>
+ * This class manages the user login process, including input validation,
+ * interaction with the server, and scene transitions. It handles user input for
+ * email and password (key), ensuring all fields meet the required criteria before
+ * enabling the Login button.
+ * </p>
+ * <p>
+ * Upon successful login, the user is authenticated, and the scene transitions to
+ * the main menu. If the login fails (e.g., incorrect credentials), an error message
+ * is displayed.
+ * </p>
+ * <p>
+ * The {@code Login} class also integrates with the {@link SceneManager} to handle
+ * scene transitions and with the {@link Client} to communicate with the server for
+ * authentication.
+ * </p>
+ */
 public class Login implements Initializable, InitializableWithData {
 
     private Client client;
@@ -192,7 +210,7 @@ public class Login implements Initializable, InitializableWithData {
      * @throws IOException if the FXML or CSS resource could not be loaded
      */
     public void switchToMenu() throws IOException {
-        sceneManager.switchTo("/layouts/menu.fxml", "/styles/menu.css", 600, 350);
+        sceneManager.switchTo("/layouts/menu.fxml", "/styles/menu.css", 600, 450);
     }
 
     /**
@@ -225,7 +243,7 @@ public class Login implements Initializable, InitializableWithData {
         LoginObject loginObject = new LoginObject(email, hashKey);
 
         client.ask(loginObject);
-        boolean status = client.getStatus();
+        boolean status = (Boolean) client.read();
 
         if (status) {
             Alert alert = new Alert(AlertType.INFORMATION);
@@ -236,7 +254,7 @@ public class Login implements Initializable, InitializableWithData {
                     .add(getClass().getResource("/styles/alert-style.css").toExternalForm());
             alert.showAndWait();
 
-            player = client.getPlayer();
+            player = (Player) client.read();
             sceneManager.setPlayer(player);
 
             switchToMenu();

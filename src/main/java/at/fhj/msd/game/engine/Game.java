@@ -1,9 +1,8 @@
-package at.fhj.msd.game;
+package at.fhj.msd.game.engine;
 
 import java.io.Serializable;
 import java.util.Random;
 
-import javafx.scene.control.Button;
 
 /**
  * Manages the logic for a single Tic Tac Toe game session.
@@ -52,6 +51,14 @@ public class Game implements Serializable {
     public int start() {
         Random rnd = new Random();
         return rnd.nextInt(2);
+    }
+
+    public GamePlayer getGamePlayer1() {
+        return this.gamePlayer1;
+    }
+
+    public GamePlayer getGamePlayer2() {
+        return this.gamePlayer2;
     }
 
     public GamePlayer getWinner() {
@@ -108,6 +115,25 @@ public class Game implements Serializable {
         }
     }
 
+    /**
+     * Checks if the given player has won the game.
+     * <p>
+     * This method evaluates the current state of the game board against a predefined
+     * 3D solution array, which contains all possible winning combinations (rows, columns, diagonals).
+     * If the player's symbol matches any of the winning combinations, the game is marked as won.
+     * </p>
+     * <p>
+     * If a win is detected:
+     * <ul>
+     * <li>The {@code isWin} flag is set to {@code true}.</li>
+     * <li>The {@code isTie} flag is set to {@code false}.</li>
+     * <li>The winner is set using {@link #setWinner(GamePlayer)}.</li>
+     * </ul>
+     * </p>
+     *
+     * @param gamePlayer the player whose win condition is being checked
+     * @return {@code true} if the player has won, {@code false} otherwise
+     */
     public boolean checkWin(GamePlayer gamePlayer) {
 
         int[][][] solution = {
@@ -185,6 +211,24 @@ public class Game implements Serializable {
 
     }
 
+    /**
+     * Checks if the game has ended in a tie.
+     * <p>
+     * This method iterates through the game board to determine if all cells are filled
+     * and no player has won. If the board is full and no win condition is met, the game
+     * is marked as a tie.
+     * </p>
+     * <p>
+     * If a tie is detected:
+     * <ul>
+     * <li>The {@code isTie} flag is set to {@code true}.</li>
+     * <li>The {@code isWin} flag is set to {@code false}.</li>
+     * <li>The winner is set to {@code null} using {@link #setWinner(GamePlayer)}.</li>
+     * </ul>
+     * </p>
+     *
+     * @return {@code true} if the game is a tie, {@code false} otherwise
+     */
     public boolean checkTie() {
         boolean tie = true;
         for (int i = 0; i < field.length; i++) {
@@ -208,15 +252,17 @@ public class Game implements Serializable {
 
     /**
      * Updates the state of the game after a move has been made.
-     * 
-     * This method:
+     * <p>
+     * This method performs the following actions:
      * <ul>
-     * <li>Checks for a win or tie</li>
-     * <li>Sets the winner (if any)</li>
-     * <li>Adds the game to the session history</li>
-     * <li>Triggers session result processing</li>
-     * <li>Switches turns for the next move</li>
+     * <li>Checks if the current player has won using {@link #checkWin(GamePlayer)}.</li>
+     * <li>Checks if the game has ended in a tie using {@link #checkTie()}.</li>
+     * <li>Sets the winner (if applicable) using {@link #setWinner(GamePlayer)}.</li>
+     * <li>Adds the game to the session history using {@link Session#addGame(Game)}.</li>
+     * <li>Triggers session result processing using {@link Session#returnResults()}.</li>
+     * <li>Switches turns for the next move using {@link #setNewTurns()}.</li>
      * </ul>
+     * </p>
      */
     public void updateGame() {
 

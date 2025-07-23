@@ -1,6 +1,8 @@
-package at.fhj.msd.game;
+package at.fhj.msd.game.strategy;
 
 import java.util.Map;
+
+import at.fhj.msd.game.dto.Move;
 
 /**
  * Implements a "hard" difficulty strategy for the computer opponent using the

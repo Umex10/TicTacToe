@@ -45,7 +45,8 @@
 }
 /* Buttons */
 #btnMode1,
-#btnMode2 {
+#btnMode2,
+#btnLeaderboard {
   -fx-background-color: #00fff7;
   -fx-text-fill: #0f2027;
   -fx-font-weight: bold;
@@ -61,7 +62,8 @@
 }
 
 #btnMode1:hover,
-#btnMode2:hover {
+#btnMode2:hover,
+#btnLeaderboard:hover {
   -fx-background-color: #66fcf1;
 }
 

@@ -6,13 +6,12 @@ import java.net.URL;
 import java.util.ResourceBundle;
 
 import at.fhj.msd.client.Client;
-import at.fhj.msd.game.Session;
+import at.fhj.msd.game.engine.Session;
 import at.fhj.msd.model.Player;
 import at.fhj.msd.model.SignUpObject;
 import at.fhj.msd.util.HashKey;
 import at.fhj.msd.util.InitializableWithData;
-import at.fhj.msd.util.SceneManager;
-
+import at.fhj.msd.util.scenemanager.SceneManager;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.event.ActionEvent;
@@ -28,6 +27,25 @@ import javafx.scene.control.Alert.AlertType;
 
 import javafx.scene.input.MouseEvent;
 
+/**
+ * Controller class for the Sign-Up view in the Tic Tac Toe application.
+ * <p>
+ * This class manages the user registration process, including input validation,
+ * interaction with the server, and scene transitions. It handles user input for
+ * name, email, password (key), and confirmation key, ensuring all fields meet
+ * the required criteria before enabling the Sign-Up button.
+ * </p>
+ * <p>
+ * Upon successful registration, the user is added to the system, and the scene
+ * transitions to the main menu. If the registration fails (e.g., the email is
+ * already in use), an error message is displayed.
+ * </p>
+ * <p>
+ * The {@code SignUp} class also integrates with the {@link SceneManager} to
+ * handle scene transitions and with the {@link Client} to communicate with the
+ * server for account creation.
+ * </p>
+ */
 public class SignUp implements Initializable, InitializableWithData {
 
     private Client client;
@@ -176,7 +194,7 @@ public class SignUp implements Initializable, InitializableWithData {
      * @throws IOException if the FXML or CSS resource could not be loaded
      */
     public void switchToMenu() throws IOException {
-        sceneManager.switchTo("/layouts/menu.fxml", "/styles/menu.css", 600, 350);
+        sceneManager.switchTo("/layouts/menu.fxml", "/styles/menu.css", 600, 450);
     }
 
     /**
@@ -209,7 +227,7 @@ public class SignUp implements Initializable, InitializableWithData {
         SignUpObject signUpObject = new SignUpObject(name, email, hashKey, hashConfirmkey);
 
         client.ask(signUpObject);
-        boolean status = client.getStatus();
+        boolean status = (Boolean) client.read();
 
         if (status) {
             Alert alert = new Alert(AlertType.ERROR);
@@ -230,7 +248,7 @@ public class SignUp implements Initializable, InitializableWithData {
             alert.getDialogPane().getStylesheets()
                     .add(getClass().getResource("/styles/alert-style.css").toExternalForm());
             alert.showAndWait();
-            player = client.getPlayer();
+            player = (Player) client.read();
             sceneManager.setPlayer(player);
             switchToMenu();
         }

@@ -1,7 +1,8 @@
-package at.fhj.msd.game;
+package at.fhj.msd.game.dto;
 
 import java.io.Serializable;
 
+import at.fhj.msd.game.engine.Session;
 import at.fhj.msd.model.Player;
 
 /**

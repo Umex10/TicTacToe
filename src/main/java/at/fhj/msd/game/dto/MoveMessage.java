@@ -1,4 +1,4 @@
-package at.fhj.msd.game;
+package at.fhj.msd.game.dto;
 
 import java.io.Serializable;
 

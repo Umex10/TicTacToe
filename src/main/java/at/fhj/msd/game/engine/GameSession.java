@@ -1,6 +1,8 @@
-package at.fhj.msd.game;
+package at.fhj.msd.game.engine;
 
 import java.io.Serializable;
+
+import at.fhj.msd.game.strategy.MoveStrategy;
 
 /**
  * Represents a game session containing the game state and the strategy for

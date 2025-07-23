@@ -5,12 +5,11 @@ import java.net.URL;
 import java.util.ResourceBundle;
 
 import at.fhj.msd.client.Client;
-import at.fhj.msd.game.Session;
+import at.fhj.msd.game.engine.Session;
 import at.fhj.msd.model.Player;
 
 import at.fhj.msd.util.InitializableWithData;
-import at.fhj.msd.util.SceneManager;
-
+import at.fhj.msd.util.scenemanager.SceneManager;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
@@ -39,7 +38,7 @@ public class Menu implements Initializable, InitializableWithData {
     Button btnMode1, btnMode2;
 
     @FXML
-    Label lblInfo1, lblInfo2;
+    Label lblInfo1, lblInfo2, lblInfo3;
 
     /**
      * Initializes the controller when {@code menu.fxml} is loaded.
@@ -71,6 +70,12 @@ public class Menu implements Initializable, InitializableWithData {
 
         tooltip2.setShowDelay(Duration.millis(100));
 
+        Tooltip tooltip3 = new Tooltip("View the Leaderboard to see which place you belong to!");
+
+        Tooltip.install(lblInfo3, tooltip3);
+        tooltip3.setShowDelay(Duration.millis(100));
+
+        
     }
 
     /**
@@ -109,6 +114,12 @@ public class Menu implements Initializable, InitializableWithData {
      */
     public void switchToMode2(ActionEvent event) throws IOException {
         sceneManager.switchTo("/layouts/mode2.fxml", "/styles/mode2.css", 600, 295);
+    }
+
+
+    public void switchToLeaderboard(ActionEvent event) throws IOException {
+
+        sceneManager.switchTo("/layouts/leaderboard.fxml", "/styles/leaderboard.css", 1291, 780);
     }
 
 }

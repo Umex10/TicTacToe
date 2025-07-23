@@ -1,6 +1,8 @@
-package at.fhj.msd.game;
+package at.fhj.msd.game.strategy;
 
 import java.util.Random;
+
+import at.fhj.msd.game.dto.Move;
 
 /**
  * Implements an easy move strategy by selecting a random empty cell

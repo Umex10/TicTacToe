@@ -1,6 +1,8 @@
-package at.fhj.msd.game;
+package at.fhj.msd.game.strategy;
 
 import java.util.Random;
+
+import at.fhj.msd.game.dto.Move;
 
 /**
  * Implements a medium difficulty move strategy by randomly alternating between

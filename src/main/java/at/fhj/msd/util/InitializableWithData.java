@@ -1,8 +1,9 @@
 package at.fhj.msd.util;
 
 import at.fhj.msd.client.Client;
-import at.fhj.msd.game.Session;
+import at.fhj.msd.game.engine.Session;
 import at.fhj.msd.model.Player;
+import at.fhj.msd.util.scenemanager.SceneManager;
 
 /**
  * Allows controllers to receive additional data during initialization.
