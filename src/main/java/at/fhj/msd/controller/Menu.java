@@ -113,7 +113,7 @@ public class Menu implements Initializable, InitializableWithData {
      * @throws IOException if the FXML or CSS resource could not be loaded
      */
     public void switchToMode2(ActionEvent event) throws IOException {
-        sceneManager.switchTo("/layouts/mode2.fxml", "/styles/mode2.css", 600, 295);
+        sceneManager.switchTo("/layouts/mode2.fxml", "/styles/mode2.css", 781, 920);
     }
 
 

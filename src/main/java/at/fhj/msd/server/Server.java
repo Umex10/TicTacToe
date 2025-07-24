@@ -488,7 +488,8 @@ public class Server {
         while (true) {
             try {
                 Object object = ois.readObject();
-                if (object instanceof Boolean) {
+                String leaveScene = (String) object;
+                if (leaveScene.equals("LEAVE_SCENE")) {
                     break;
                 }
 
@@ -651,11 +652,11 @@ public class Server {
      */
     public void gameMenu(ObjectOutputStream oos, ObjectInputStream ois) {
 
+        getCurrentLeaderboard();
+        LeaderboardManager.setLeaderboardList(this.leaderboard);
+
         try {
             while (true) {
-
-                getCurrentLeaderboard();
-                LeaderboardManager.setLeaderboardList(this.leaderboard);
 
                 Object object = ois.readObject();
                 String gamemode = (String) object;
@@ -671,7 +672,8 @@ public class Server {
                 } else if (gamemode.equals("Leaderboard")) {
                     System.out.println("Accessing Leaderboard... \n");
                     handleLeaderboard(oos, ois);
-                } else if (gamemode.equals("UPDATE_list")) {
+                } else if (gamemode.equals("UPDATE_LIST")) {
+                    System.out.println("Inside Update list request");
                     writeNewLeaderboardToFile();
                 }
             }
@@ -711,7 +713,7 @@ public class Server {
             game.setSession(details.session);
 
             String difficulty = details.difficulty;
-            Player player = details.player;
+            Player realPlayer = details.player;
             MoveStrategy moveStrategy;
 
             if (difficulty.equals("Easy")) {
@@ -722,8 +724,8 @@ public class Server {
                 moveStrategy = new HardMove();
             }
 
-            GamePlayer gamePlayer1 = new GamePlayer(player, "X", null, true);
-            System.out.println(player.getId());
+            GamePlayer realGamePlayer = new GamePlayer(realPlayer, "X", null, true);
+            System.out.println(realPlayer.getId());
 
             Player robotPlayer = new Player("#ROBOT", "Robot");
             getCurrentPlayers();
@@ -737,15 +739,15 @@ public class Server {
                 writePlayerListToFile(robotPlayer);
             }
 
-            GamePlayer gamePlayer2 = new GamePlayer(robotPlayer, "O", moveStrategy, false);
+            GamePlayer robotGamePlayer = new GamePlayer(robotPlayer, "O", moveStrategy, false);
             Information whoStarts;
 
             if (game.start() == 0) {
 
                 // not chaging turns... staying the same
 
-                game.setGamePlayer(gamePlayer1, gamePlayer2);
-                game.currentPlayer = gamePlayer1;
+                game.setGamePlayer(realGamePlayer, robotGamePlayer);
+                game.currentPlayer = realGamePlayer;
 
                 whoStarts = new Information(id, "X_STARTS");
                 clearAndWrite(oos, whoStarts);
@@ -754,27 +756,27 @@ public class Server {
 
                 // changing turns
 
-                gamePlayer1.setMyTurn(false);
-                gamePlayer2.setMyTurn(true);
+                realGamePlayer.setMyTurn(false);
+                robotGamePlayer.setMyTurn(true);
 
-                game.setGamePlayer(gamePlayer1, gamePlayer2);
-                game.currentPlayer = gamePlayer2;
+                game.setGamePlayer(realGamePlayer, robotGamePlayer);
+                game.currentPlayer = robotGamePlayer;
 
                 whoStarts = new Information(id, "O_STARTS");
                 clearAndWrite(oos, whoStarts);
             }
 
-            boolean hasAccount1 = checkForLeaderboardObject(gamePlayer1.getPlayer().getId());
+            boolean hasAccount1 = checkForLeaderboardObject(realGamePlayer.getPlayer().getId());
 
-            boolean hasAccount2 = checkForLeaderboardObject(gamePlayer2.getPlayer().getId());
+            boolean hasAccount2 = checkForLeaderboardObject(robotGamePlayer.getPlayer().getId());
 
             if (!hasAccount1) {
-                createLeaderboardObject(gamePlayer1, false);
+                createLeaderboardObject(realGamePlayer, false);
 
             }
             if (!hasAccount2) {
 
-                createLeaderboardObject(gamePlayer2, true);
+                createLeaderboardObject(robotGamePlayer, true);
             }
 
             GameSession gameSession = new GameSession(id, game, moveStrategy);
@@ -796,6 +798,77 @@ public class Server {
     }
 
     public void updateMode2(ObjectOutputStream oos, ObjectInputStream ois) {
+
+        try {
+
+            Object object = ois.readObject();
+            String localPlayerName = (String) object;
+            System.out.println(localPlayerName);
+
+            Object object2 = ois.readObject();
+            GameDetails details = (GameDetails) object2;
+            String id = uniqueID(8);
+            details.gameID = id;
+            clearAndWrite(oos, details);
+
+            Game game = new Game(details.boardstate);
+            game.setSession(details.session);
+
+            Player realPlayer = details.player;
+            Player localPlayer = new Player("#LOCAL", localPlayerName);
+
+            GamePlayer realGamePlayer = new GamePlayer(realPlayer, "X", null, true);
+            System.out.println(realPlayer.getId());
+
+            GamePlayer localGamePlayer = new GamePlayer(localPlayer, "O", null, false);
+
+            Information whoStarts;
+
+            if (game.start() == 0) {
+
+                // not chaging turns... staying the same
+
+                game.setGamePlayer(realGamePlayer, localGamePlayer);
+                game.currentPlayer = realGamePlayer;
+
+                whoStarts = new Information(id, "X_STARTS");
+                clearAndWrite(oos, whoStarts);
+
+            } else {
+
+                // changing turns
+
+                realGamePlayer.setMyTurn(false);
+                localGamePlayer.setMyTurn(true);
+
+                game.setGamePlayer(realGamePlayer, localGamePlayer);
+                game.currentPlayer = localGamePlayer;
+
+                whoStarts = new Information(id, "O_STARTS");
+                clearAndWrite(oos, whoStarts);
+            }
+
+            boolean hasAccount = checkForLeaderboardObject(realGamePlayer.getPlayer().getId());
+
+            if (!hasAccount) {
+                createLeaderboardObject(realGamePlayer, false);
+            }
+
+            GameSession gameSession = new GameSession(id, game, null);
+            games.put(id, gameSession);
+
+            gameMessages(oos, ois, gameSession);
+
+        } catch (
+
+        ClassNotFoundException e) {
+
+            e.printStackTrace();
+        } catch (IOException e) {
+            System.out.println(
+                    "Error occured while writing or reading to/from client. --> Creating new GameDetails object");
+            e.printStackTrace();
+        }
 
     }
 
@@ -830,13 +903,13 @@ public class Server {
 
                     if (action.equals("MOVE_ROBOT")) {
                         Move move = gameSession.moveStrategy.makeMove(game.field);
-                        game.field[move.r][move.c] = "O";
+                        game.field[move.r][move.c] = game.currentPlayer.getSymbol();
                         clearAndWrite(oos, move);
 
                     } else if (action.equals("MOVE_PLAYER")) {
 
                         if (game.field[moveMessage.row][moveMessage.col].isEmpty()) {
-                            game.field[moveMessage.row][moveMessage.col] = "X";
+                            game.field[moveMessage.row][moveMessage.col] = game.currentPlayer.getSymbol();
 
                             Information info = new Information(gameID, "MOVE_OK");
 
@@ -890,13 +963,15 @@ public class Server {
                         GamePlayer looser = game.getLooser();
 
                         updateWinLoss(winner, looser);
-                        writeNewLeaderboardToFile();
+                        // writeNewLeaderboardToFile();
 
                     } else if (action.equals("UPDATE_LEADERBOARD_TIE")) {
 
-                        GamePlayer gamePlayer1 = game.getGamePlayer1();
-                        GamePlayer gamePlayer2 = game.getGamePlayer2();
-                        updateTie(gamePlayer1, gamePlayer2);
+                        GamePlayer realPlayer = game.getGamePlayer1();
+                        GamePlayer variablePlayer = game.getGamePlayer2(); // Could be robot or local player...
+
+                        updateTie(realPlayer, variablePlayer);
+                        // writeNewLeaderboardToFile();
 
                     } else if (action.equals("RESTART_GAME")) {
 
@@ -926,21 +1001,33 @@ public class Server {
      */
     public void updateWinLoss(GamePlayer winner, GamePlayer looser) {
 
+        // Cases:
+        // 1. real player vs. robot
+        // 2. robot vs. real player
+        // 3. real player vs. local player
+        // 4. local player vs. real player
+
         LeaderboardObject realPlayer;
         LeaderboardObject robot = getLeaderboardObject("#ROBOT");
 
-        if (!winner.getPlayer().getId().equals("#ROBOT")) {
+        if (!winner.getPlayer().getId().equals("#ROBOT") && looser.getPlayer().getId().equals("#ROBOT")) {
 
             realPlayer = getLeaderboardObject(winner.getPlayer().getId());
 
-            realPlayer.updateStats("Won");
-            robot.updateStats("Loss");
+            realPlayer.updateStats("WIN");
+            robot.updateStats("LOSS");
 
-        } else {
+        } else if (winner.getPlayer().getId().equals("#ROBOT") && !looser.getPlayer().getId().equals("#ROBOT")) {
             realPlayer = getLeaderboardObject(looser.getPlayer().getId());
 
-            realPlayer.updateStats("Loss");
-            robot.updateStats("Won");
+            realPlayer.updateStats("LOSS");
+            robot.updateStats("WIN");
+        } else if (!winner.getPlayer().getId().equals("#LOCAL") && looser.getPlayer().getId().equals("#LOCAL")) {
+            realPlayer = getLeaderboardObject(winner.getPlayer().getId());
+            realPlayer.updateStats("WIN");
+        } else {
+            realPlayer = getLeaderboardObject(looser.getPlayer().getId());
+            realPlayer.updateStats("LOSS");
         }
 
     }
@@ -953,20 +1040,34 @@ public class Server {
      */
     public void updateTie(GamePlayer gamePlayer1, GamePlayer gamePlayer2) {
 
+        // ? Cases:
+        // 1. real player vs. robot
+        // 2. robot vs. real player
+        // 3. real player vs. local player
+        // 4. local player vs. real player
+
         LeaderboardObject realPlayer;
         LeaderboardObject robot = getLeaderboardObject("#ROBOT");
 
-        if (!gamePlayer1.getPlayer().getId().equals("#ROBOT")) {
+        if (!gamePlayer1.getPlayer().getId().equals("#ROBOT") && gamePlayer2.getPlayer().getId().equals("#ROBOT")) {
             realPlayer = getLeaderboardObject(gamePlayer1.getPlayer().getId());
 
-            realPlayer.updateStats("Tie");
-            robot.updateStats("Tie");
+            realPlayer.updateStats("TIE");
+            robot.updateStats("TIE");
 
-        } else {
+        } else if (gamePlayer1.getPlayer().getId().equals("#ROBOT")
+                && gamePlayer2.getPlayer().getId().equals("#ROBOT")) {
             realPlayer = getLeaderboardObject(gamePlayer2.getPlayer().getId());
 
-            realPlayer.updateStats("Tie");
-            robot.updateStats("Tie");
+            realPlayer.updateStats("TIE");
+            robot.updateStats("TIE");
+        } else if (!gamePlayer1.getPlayer().getId().equals("#LOCAL")
+                && gamePlayer2.getPlayer().getId().equals("#LOCAL")) {
+            realPlayer = getLeaderboardObject(gamePlayer1.getPlayer().getId());
+            realPlayer.updateStats("TIE");
+        } else {
+            realPlayer = getLeaderboardObject(gamePlayer2.getPlayer().getId());
+            realPlayer.updateStats("TIE");
         }
 
     }

@@ -131,13 +131,13 @@ public class LeaderboardObject implements Serializable {
 
         matchesPlayed++;
 
-        if (gameResult.equals("Won")) {
+        if (gameResult.equals("WIN")) {
             wins++;
             currentStreak++;
             if (currentStreak > longestStreak) {
                 longestStreak = currentStreak;
             }
-        } else if (gameResult.equals("Tie")) {
+        } else if (gameResult.equals("TIE")) {
             ties++;
             currentStreak = 0;
         } else {
@@ -148,7 +148,6 @@ public class LeaderboardObject implements Serializable {
         double winrateNumber = (double) wins / matchesPlayed;
         winrate = String.format("%.2f%%", winrateNumber * 100);
 
-        System.out.println("New winrate: " + winrate);
     }
 
     @Override

@@ -215,7 +215,7 @@ public class Leaderboard implements Initializable, InitializableWithData, Refres
      * @throws IOException if the FXML or CSS resource could not be loaded
      */
     public void switchToMenu(MouseEvent event) throws IOException {
-        client.ask(true);
+        client.ask("LEAVE_SCENE");
         sceneManager.switchTo("/layouts/menu.fxml", "/styles/menu.css", 600, 450);
     }
 

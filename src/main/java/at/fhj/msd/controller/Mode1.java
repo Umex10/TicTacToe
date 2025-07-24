@@ -17,6 +17,13 @@ import at.fhj.msd.model.Player;
 import at.fhj.msd.util.InitializableWithData;
 import at.fhj.msd.util.scenemanager.Refresh;
 import at.fhj.msd.util.scenemanager.SceneManager;
+import at.fhj.msd.util.game.board.BoardUtils;
+import at.fhj.msd.util.game.countdown.Countdown;
+import at.fhj.msd.util.game.countdown.CountdownListener;
+import at.fhj.msd.util.game.gamestatus.ScoreUtils;
+import at.fhj.msd.util.game.gamestatus.StatusCodes;
+import at.fhj.msd.util.game.gamestatus.StatusManager;
+import at.fhj.msd.util.game.gamestatus.StatusView;
 import javafx.application.Platform;
 
 import javafx.beans.value.ChangeListener;
@@ -45,15 +52,20 @@ import javafx.scene.layout.GridPane;
  * during
  * the robot's turn, and thread-safe communication between computation and UI.
  */
-public class Mode1 implements Initializable, InitializableWithData, Refresh {
+public class Mode1 implements Initializable, InitializableWithData, Refresh, CountdownListener {
 
     private Client client;
     private Player player;
     private Session session;
     private SceneManager sceneManager;
 
-    private Thread countdownThread;
-    private volatile boolean stopTimer = false;
+    private BoardUtils boardUtils;
+    private Countdown countdown;
+    private StatusCodes statusCodes;
+    private StatusManager statusManager;
+
+    private GameDetails details;
+
     private Thread sleepThread;
     private volatile boolean stopSleep = false;
 
@@ -61,8 +73,6 @@ public class Mode1 implements Initializable, InitializableWithData, Refresh {
     private AtomicReference<Move> bestMoveRef = new AtomicReference<>();
     private Thread computeThread;
     private volatile boolean stopCompute = false;
-
-    private GameDetails details;
 
     private volatile boolean isGameActive = true;
 
@@ -85,7 +95,7 @@ public class Mode1 implements Initializable, InitializableWithData, Refresh {
     @FXML
     private ChoiceBox<String> cbDifficulties;
 
-    //? <<<--->>> Initialization & Scene Management <<<--->>>
+    // ? <<<--->>> Initialization & Scene Management <<<--->>>
 
     /**
      * Initializes the controller when mode1.fxml is loaded.
@@ -133,7 +143,7 @@ public class Mode1 implements Initializable, InitializableWithData, Refresh {
 
             @Override
             public void changed(ObservableValue<? extends String> observable, String oldValue, String newValue) {
-                cancelTime();
+                countdown.cancelTime();
                 stopCompute();
                 stopSleep();
 
@@ -154,7 +164,12 @@ public class Mode1 implements Initializable, InitializableWithData, Refresh {
         this.player = player;
         this.session = session;
         this.sceneManager = sceneManager;
-
+        this.countdown = new Countdown(this, lblTimer);
+        this.boardUtils = new BoardUtils(this.btnArray);
+        StatusView view = new StatusView(lblTurn, lblPlayerScore, lblRobotScore, lblTieScore, lblCurrentStreak,
+                lblLongestStreak);
+        this.statusCodes = new StatusCodes(client, null);
+        this.statusManager = new StatusManager(client, session, boardUtils, statusCodes, view);
         lblPlayer.setText(player.getName() + " (X)");
         lblPlayerScore.setText("0");
 
@@ -174,7 +189,8 @@ public class Mode1 implements Initializable, InitializableWithData, Refresh {
      */
     public void switchToMenu(MouseEvent event) throws IOException {
         restartGame(null);
-        client.ask("UPDATE_list");
+        System.out.println("Sending UPDATE_LIST");
+        client.ask("UPDATE_LIST");
         sceneManager.switchTo("/layouts/menu.fxml", "/styles/menu.css", 600, 450);
     }
 
@@ -187,6 +203,7 @@ public class Mode1 implements Initializable, InitializableWithData, Refresh {
     }
 
     /**
+     * 
      * Initializes a new round of the Tic Tac Toe game using the current button
      * layout.
      * <p>
@@ -206,6 +223,7 @@ public class Mode1 implements Initializable, InitializableWithData, Refresh {
      * server logic.
      */
     public void initializeNewGame() {
+
         client.ask("Mode1");
 
         isGameActive = true;
@@ -213,39 +231,40 @@ public class Mode1 implements Initializable, InitializableWithData, Refresh {
         btnRestart.setDisable(true);
         cbDifficulties.setDisable(true);
 
-        String[][] boardState = makeStringArray(this.btnArray);
+        String[][] boardState = this.boardUtils.makeStringArray();
 
         this.details = new GameDetails(boardState, this.session, cbDifficulties.getValue(), this.player, null);
 
         client.ask(this.details);
 
         this.details = (GameDetails) client.read();
+        statusCodes.setGameID(this.details.gameID);
         Information whoStarts = (Information) client.read();
 
         if (whoStarts.action.equals("X_STARTS")) {
 
-            lblTurn.setText("It's X's turn");
+            ScoreUtils.setTurn(lblTurn, "It's X's turn");
 
         } else {
 
-            lblTurn.setText("It's O's turn");
+            ScoreUtils.setTurn(lblTurn, "It's O's turn");
 
-            disableButtons();
+            this.boardUtils.disableButtons();
 
             sleep(() -> {
 
-                enableButtons();
+                this.boardUtils.enableButtons();
 
             });
 
         }
 
-        timer();
+        countdown.timer();
     }
 
-    //? <<<--->>> Game Flow & Main Actions <<<--->>>
+    // ? <<<--->>> Game Flow & Main Actions <<<--->>>
 
-     /**
+    /**
      * Updates the game state after a player's move, regardless of whether a symbol
      * was placed.
      * <p>
@@ -291,34 +310,32 @@ public class Mode1 implements Initializable, InitializableWithData, Refresh {
      * @param event the {@link ActionEvent} from a button click; can be {@code null}
      *              if triggered by timeout or internal call
      */
+    @Override
     public void update(ActionEvent event) {
 
         btnRestart.setDisable(false);
         cbDifficulties.setDisable(false);
 
-        Information getPlayer = new Information(this.details.gameID, "GET_CURRENT_GAMEPLAYER");
-
-        client.ask(getPlayer);
+        statusCodes.CurrentGameplayerRequest();
 
         GamePlayer currentPlayer = (GamePlayer) client.read();
         String currentSymbol = currentPlayer.getSymbol();
 
         // ? If timer was at 0 and nobody made a move
         if (event == null) {
-            cancelTime();
-            Information updateGame = new Information(this.details.gameID, "UPDATE_GAME");
-            client.ask(updateGame);
-            timer();
-            client.ask(getPlayer);
+            countdown.cancelTime();
+            statusCodes.updateGameRequest();
+            countdown.timer();
+            statusCodes.CurrentGameplayerRequest();
             GamePlayer newCurrentPlayer = (GamePlayer) client.read();
 
-            lblTurn.setText("It's " + newCurrentPlayer.getSymbol() + "'s turn");
+            ScoreUtils.setTurn(lblTurn, "It's " + newCurrentPlayer.getSymbol() + "'s turn");
 
             if (newCurrentPlayer.getMoveStrategy() != null) {
-                disableButtons();
+                this.boardUtils.disableButtons();
                 sleep(() -> {
 
-                    enableButtons();
+                    this.boardUtils.enableButtons();
 
                 });
             }
@@ -330,18 +347,15 @@ public class Mode1 implements Initializable, InitializableWithData, Refresh {
         int row = GridPane.getRowIndex(btn);
         int col = GridPane.getColumnIndex(btn);
 
-        Information getArray = new Information(this.details.gameID, "GET_CURRENT_ARRAY");
-
         if (currentSymbol.equals("O")) {
 
-            Information updateGame = new Information(this.details.gameID, "UPDATE_GAME");
-            client.ask(updateGame);
+            statusCodes.updateGameRequest();
 
-            client.ask(getArray);
+            statusCodes.currentArrayRequest();
             String[][] array = (String[][]) client.read();
-            makeButtonArray(array);
+            this.boardUtils.updateButtonArray(array);
 
-            checkGameStatus("O");
+            statusManager.checkGameStatus("O");
         } else {
 
             MoveMessage moveMessage = new MoveMessage(this.details.gameID, "MOVE_PLAYER", row, col);
@@ -356,45 +370,42 @@ public class Mode1 implements Initializable, InitializableWithData, Refresh {
                 return;
             } else {
 
-                Information updateGame = new Information(this.details.gameID, "UPDATE_GAME");
-                client.ask(updateGame);
+                statusCodes.updateGameRequest();
 
-                client.ask(getArray);
+                statusCodes.currentArrayRequest();
                 String[][] array = (String[][]) client.read();
-                makeButtonArray(array);
+                this.boardUtils.updateButtonArray(array);
 
-                checkGameStatus("X");
+                statusManager.checkGameStatus("X");
             }
         }
 
-        cancelTime();
+        countdown.cancelTime();
 
-        Information winOrTie = new Information(this.details.gameID, "GET_WIN_TIE_STATUS");
-
-        client.ask(winOrTie);
+        statusCodes.winOrTieRequest();
         boolean isWin = (boolean) client.read();
         boolean isTie = (boolean) client.read();
 
         if (isWin || isTie) {
 
-            cancelTime();
+            countdown.cancelTime();
             return;
         }
 
-        timer();
+        countdown.timer();
 
         // Asking for current Player again
-        client.ask(getPlayer);
-        GamePlayer gamePlayer2 = (GamePlayer) client.read();
+        statusCodes.CurrentGameplayerRequest();
+        GamePlayer newCurrentPlayer = (GamePlayer) client.read();
 
-        lblTurn.setText("It's " + gamePlayer2.getSymbol() + "'s turn");
+        ScoreUtils.setTurn(lblTurn, "It's " + newCurrentPlayer.getSymbol() + "'s turn");
 
         // Conduct robot move again!
-        if (gamePlayer2.getMoveStrategy() != null) {
-            disableButtons();
+        if (newCurrentPlayer.getMoveStrategy() != null) {
+            this.boardUtils.disableButtons();
             sleep(() -> {
 
-                enableButtons();
+                this.boardUtils.enableButtons();
 
             });
         }
@@ -436,29 +447,20 @@ public class Mode1 implements Initializable, InitializableWithData, Refresh {
 
         isGameActive = false;
 
-        enableButtons();
-        cancelTime();
+        this.boardUtils.enableButtons();
+        countdown.cancelTime();
         stopCompute();
         stopSleep();
 
-        Information info = new Information(this.details.gameID, "RESTART_GAME");
-
-        Information winOrTie = new Information(this.details.gameID, "GET_WIN_TIE_STATUS");
-
-        client.ask(winOrTie);
+        statusCodes.winOrTieRequest();
         boolean isWin = (boolean) client.read();
         boolean isTie = (boolean) client.read();
 
+        this.boardUtils.clearButtons();
+
         if (isWin || isTie) {
 
-            for (int i = 0; i < btnArray.length; i++) {
-                for (int j = 0; j < btnArray[i].length; j++) {
-
-                    btnArray[i][j].setText("");
-                }
-            }
-
-            client.ask(info);
+            statusCodes.restartGameRequest();
             if (event == null) {
                 return;
             }
@@ -467,13 +469,7 @@ public class Mode1 implements Initializable, InitializableWithData, Refresh {
             return;
         }
 
-        for (int i = 0; i < btnArray.length; i++) {
-            for (int j = 0; j < btnArray[i].length; j++) {
-                btnArray[i][j].setText("");
-            }
-        }
-
-        client.ask(info);
+        statusCodes.restartGameRequest();
         if (event == null) {
             return;
         }
@@ -481,7 +477,7 @@ public class Mode1 implements Initializable, InitializableWithData, Refresh {
 
     }
 
-    //? <<<--->>> Robot Move & Thread Management <<<--->>>
+    // ? <<<--->>> Robot Move & Thread Management <<<--->>>
 
     /**
      * Simulates a 3-second delay before the robot (O) makes its move.
@@ -514,8 +510,6 @@ public class Mode1 implements Initializable, InitializableWithData, Refresh {
                 Thread.sleep(3000);
             } catch (InterruptedException e) {
 
-                System.out.println("The Sleeping thread was interrupted...");
-
             }
 
             if (Thread.currentThread().isInterrupted() || stopSleep) {
@@ -528,7 +522,7 @@ public class Mode1 implements Initializable, InitializableWithData, Refresh {
                 Platform.runLater(() -> {
                     afterDelay.run();
 
-                    this.btnArray[bestMove.r][bestMove.c].fire();
+                    this.boardUtils.fireButton(bestMove.r, bestMove.c);
                 });
             }
         });
@@ -586,7 +580,7 @@ public class Mode1 implements Initializable, InitializableWithData, Refresh {
                 Move bestMove = (Move) client.read();
                 bestMoveRef.set(bestMove); // wrapper
             } catch (Exception e) {
-               e.printStackTrace();
+                e.printStackTrace();
             }
 
         });
@@ -603,469 +597,6 @@ public class Mode1 implements Initializable, InitializableWithData, Refresh {
         stopCompute = true;
         if (computeThread != null) {
             computeThread.interrupt();
-        }
-    }
-
-    
-//? <<<--->>> Timer & Countdown Management <<<--->>>
-
-    /**
-     * Starts a countdown timer from 10 to 0, updating the UI label every second.
-     * <p>
-     * The timer runs on a separate thread to avoid blocking the JavaFX Application
-     * Thread, ensuring the UI remains responsive during the countdown.
-     * </p>
-     * <p>
-     * A volatile boolean member variable {@code stopTimer} is used to safely
-     * communicate between threads whether the timer should stop prematurely. The
-     * {@code volatile} keyword guarantees that changes to this variable are
-     * immediately visible to all threads, preventing cached or stale values being
-     * used.
-     * </p>
-     * <p>
-     * Inside the timer thread, a for-loop counts down from 10 to 0.
-     * Each iteration first checks if the thread was interrupted or if
-     * {@code stopTimer} was set to true, in which case the timer stops early by
-     * returning from the method.
-     * </p>
-     * <p>
-     * To update the UI safely from the background thread,
-     * {@code Platform.runLater()} is used.
-     * Because the lambda expression captures the loop variable, a final copy
-     * {@code current} is created to avoid issues with variable mutation in the
-     * lambda's closure.
-     * </p>
-     * <p>
-     * When the countdown reaches 0, the {@code update(null)} method is called,
-     * which can be used to handle the case where the current player failed to make
-     * a move before time ran out.
-     * </p>
-     * <p>
-     * After updating the UI, the thread sleeps for 1 second (1000 ms) to create the
-     * delay between each countdown step.
-     * </p>
-     * <p>
-     * If the sleep is interrupted, the exception is caught, logged, and the thread
-     * exits, stopping the timer.
-     * </p>
-     * <p>
-     * This timer can be cleanly stopped at any time by calling
-     * {@link #cancelTime()},
-     * which uses both a volatile stop flag and thread interruption to stop
-     * promptly and safely.
-     * </p>
-     */
-    public void timer() {
-
-        stopTimer = false;
-
-        countdownThread = new Thread(() -> {
-            for (int i = 10; i >= 0; i--) {
-                if (Thread.currentThread().isInterrupted() || stopTimer) {
-                    return;
-                }
-                final int current = i;
-                Platform.runLater(() -> {
-
-                    lblTimer.setText(Integer.toString(current));
-
-                    if (current == 0) {
-
-                        update(null);
-                    }
-                });
-                try {
-                    Thread.sleep(1000);
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                    return;
-                }
-            }
-        });
-        countdownThread.start();
-
-    }
-
-    /**
-     * Stops the running countdown timer.
-     * 
-     * This is done in two steps:
-     * 1. The volatile boolean flag {@code stopTimer} is set to true.
-     * This acts as a "stop signal" or "flag" to notify the timer thread
-     * that it should stop running. Because the variable is volatile,
-     * any change to it is immediately visible to all threads, ensuring
-     * that the timer thread reads the updated value from main memory
-     * rather than from a cached copy.
-     * 
-     * Note: Setting this flag alone does not wake the thread if it is currently
-     * sleeping (e.g., inside {@code Thread.sleep()}). The thread will only
-     * stop after waking up naturally and checking the flag.
-     * 
-     * 2. If the timer thread (countdownThread) is still running, it is also
-     * interrupted using {@code interrupt()}. This is important because
-     * the timer thread spends most of its time sleeping (via
-     * {@code Thread.sleep()}).
-     * When a thread is sleeping, it is blocked and cannot immediately check
-     * the stop flag. By calling {@code interrupt()}, the sleeping thread is
-     * "woken up" prematurely by causing {@code Thread.sleep()} to throw
-     * an {@code InterruptedException}. This allows the timer thread to quickly
-     * exit its sleep, check the stop flag, and terminate without waiting
-     * for the sleep duration to finish naturally.
-     * 
-     * Together, setting the volatile flag and interrupting the thread ensure
-     * that the timer stops both reliably and promptly.
-     */
-    public void cancelTime() {
-        stopTimer = true;
-        if (countdownThread != null) {
-            countdownThread.interrupt();
-        }
-    }
-
-
-    //? <<<--->>> Board & UI Utilities <<<--->>>
-
-    /**
-     * Converts a 2D array of {@link Button} objects into a 2D array of their text
-     * values.
-     *
-     * @param btnArray the button array representing the game board
-     * @return a 3x3 string array containing the current board state
-     */
-    public String[][] makeStringArray(Button[][] btnArray) {
-        String[][] boardState = new String[3][3];
-        for (int r = 0; r < 3; r++) {
-            for (int c = 0; c < 3; c++) {
-                boardState[r][c] = btnArray[r][c].getText();
-            }
-        }
-        return boardState;
-    }
-
-    /**
-     * Updates the text of each button in the button array based on the provided
-     * board state.
-     *
-     * @param boardState a 3x3 string array representing the desired state of the
-     *                   board
-     */
-    public void makeButtonArray(String[][] boardState) {
-
-        for (int r = 0; r < boardState.length; r++) {
-            for (int c = 0; c < boardState[r].length; c++) {
-                this.btnArray[r][c].setText(boardState[r][c]);
-
-            }
-        }
-    }
-
-   
-
-    /**
-     * Disables all buttons in the game grid.
-     * <p>
-     * Iterates over the two-dimensional button array {@code btnArray} and sets each
-     * button
-     * to disabled. This prevents user interaction, e.g. while waiting for the bot
-     * or after the game has ended.
-     * </p>
-     */
-    public void disableButtons() {
-        for (int i = 0; i < btnArray.length; i++) {
-            for (int j = 0; j < btnArray[i].length; j++) {
-                btnArray[i][j].setDisable(true);
-            }
-        }
-    }
-
-    /**
-     * Enables all buttons in the game grid.
-     * <p>
-     * Iterates over the two-dimensional button array {@code btnArray} and sets each
-     * button
-     * to enabled. This reactivates the buttons so that the user can make a move.
-     * </p>
-     */
-    public void enableButtons() {
-        for (int i = 0; i < btnArray.length; i++) {
-            for (int j = 0; j < btnArray[i].length; j++) {
-                btnArray[i][j].setDisable(false);
-            }
-        }
-    }
-
-    //? <<<--->>> Game Status & Leaderboard Updates <<<--->>>
-
-    /**
-     * Checks the current game status after a symbol has been placed.
-     * <p>
-     * Determines whether the game has a winner, a tie, or is still ongoing,
-     * and updates the UI and game state accordingly.
-     * </p>
-     * 
-     * <p>
-     * If a winner is detected:
-     * <ul>
-     * <li>Sets the winner in the game backend.</li>
-     * <li>Disables all game buttons.</li>
-     * <li>Updates the winner's score label.</li>
-     * <li>Adds the current symbol to the ongoing streak.</li>
-     * <li>Calls {@code updateStreaks()} to manage current and longest streaks.</li>
-     * <li>Sends an {@link Information} object with the action "Leaderboard - Win"
-     * to the server
-     * to update the leaderboard after a win.</li>
-     * </ul>
-     * </p>
-     * 
-     * <p>
-     * If a tie is detected:
-     * <ul>
-     * <li>Sets the winner as "TIE".</li>
-     * <li>Disables all game buttons.</li>
-     * <li>Updates the tie score label.</li>
-     * <li>Extracts numeric values from the current and longest streak labels.</li>
-     * <li>Calls {@code checkCases()} with the current symbol and streak
-     * values.</li>
-     * <li>Resets the current streak label.</li>
-     * <li>Clears the current streak list.</li>
-     * <li>Sends an {@link Information} object with the action "Leaderboard - Tie"
-     * to the server
-     * to update the leaderboard after a tie.</li>
-     * </ul>
-     * </p>
-     * 
-     * <p>
-     * This method now also ensures leaderboard synchronization between client and
-     * server
-     * by sending the appropriate {@link Information} action after each game status
-     * check.
-     * </p>
-     *
-     * @param currentSymbol The symbol ("X" or "O") that was last played.
-     */
-
-    public void checkGameStatus(String currentSymbol) {
-
-        enableButtons(); // To ensure that game.checkWin() works properly
-        Information winOrTie = new Information(this.details.gameID, "GET_WIN_TIE_STATUS");
-
-        client.ask(winOrTie);
-
-        boolean isWin = (boolean) client.read();
-        boolean isTie = (boolean) client.read();
-
-        if (isWin) {
-
-            Information sendPlayer = new Information(this.details.gameID, "GET_WINNER");
-            client.ask(sendPlayer);
-
-            String currentPlayer = (String) client.read();
-
-            Information leaderboard = new Information(this.details.gameID, "UPDATE_LEADERBOARD_WIN");
-            client.ask(leaderboard);
-
-            lblTurn.setText("Game Finished! " + currentPlayer + " has WON!");
-            disableButtons();
-
-            setScoreOnRightLabel(currentSymbol);
-
-            session.addToStreak(currentSymbol);
-
-            updateStreaks(currentSymbol);
-
-            return;
-
-        }
-
-        if (isTie) {
-
-            Information leaderboard = new Information(this.details.gameID, "UPDATE_LEADERBOARD_TIE");
-            client.ask(leaderboard);
-
-            lblTurn.setText("Game Finished! It's a TIE!");
-            disableButtons();
-            setScore(lblTieScore);
-
-            String cleanCurrentStreak = makeCleanScore(lblCurrentStreak.getText());
-            String cleanLongestStreak = makeCleanScore(lblLongestStreak.getText());
-
-            checkCases(currentSymbol, cleanCurrentStreak, cleanLongestStreak);
-
-            lblCurrentStreak.setText("0");
-
-            session.clearStreak();
-
-        }
-    }
-
-    /**
-     * Updates the current and longest streaks after a win.
-     *
-     * If the current symbol continues its winning streak:
-     * - The current streak score is incremented.
-     * - The current streak label is updated accordingly.
-     *
-     * If the opponent's streak was broken:
-     * - The current and longest streak values are cleaned.
-     * - Calls checkCases() to evaluate and update streaks as necessary.
-     *
-     * @param currentSymbol The symbol ("X" or "O") that just won.
-     */
-
-    public void updateStreaks(String currentSymbol) {
-
-        if (session.checkForStreak(currentSymbol)) {
-
-            setScore(lblCurrentStreak);
-            String score = lblCurrentStreak.getText();
-
-            lblCurrentStreak.setText(String.format("By %s: %s", currentSymbol, score));
-        } else {
-
-            String cleanCurrentStreak = makeCleanScore(lblCurrentStreak.getText());
-            String cleanLongestStreak = makeCleanScore(lblLongestStreak.getText());
-
-            checkCases(currentSymbol, cleanCurrentStreak, cleanLongestStreak);
-
-        }
-
-    }
-
-    /**
-     * Core logic to compare and update the current and longest win streaks.
-     * This method is called after a tie or when a streak is broken.
-     *
-     * Behavior:
-     * - If current streak < longest streak:
-     * - Only current streak is reset and updated with the new winner.
-     *
-     * - If current streak > longest streak:
-     * - Both current and longest streaks are updated.
-     * - Longest streak is replaced with the new higher streak.
-     *
-     * - If current streak == longest streak:
-     * - Current streak is reset and updated.
-     * - Longest streak is only updated if the full streak labels differ.
-     *
-     * In all cases:
-     * - The session's internal streak list is cleared and reset with the current
-     * symbol.
-     *
-     * @param currentSymbol      The symbol ("X" or "O") that just played.
-     * @param cleanCurrentStreak Numeric value of the current streak (extracted from
-     *                           label).
-     * @param cleanLongestStreak Numeric value of the longest streak (extracted from
-     *                           label).
-     */
-    public void checkCases(String currentSymbol, String cleanCurrentStreak, String cleanLongestStreak) {
-
-        if (Integer.parseInt(cleanCurrentStreak) < Integer.parseInt(cleanLongestStreak)) {
-
-            if (currentSymbol.equals("X")) {
-
-                lblCurrentStreak.setText(String.format("By %s: %s", "X", "1"));
-
-            } else {
-
-                lblCurrentStreak.setText(String.format("By %s: %s", "O", "1"));
-
-            }
-
-            session.clearStreak();
-            session.addToStreak(currentSymbol);
-
-        } else if (Integer.parseInt(cleanCurrentStreak) > Integer.parseInt(cleanLongestStreak)) {
-
-            if (currentSymbol.equals("X")) {
-
-                lblCurrentStreak.setText(String.format("By %s: %s", "X", "1"));
-                lblLongestStreak.setText(String.format("By %s: %s", "O", cleanCurrentStreak));
-
-            } else {
-
-                lblCurrentStreak.setText(String.format("By %s: %s", "O", "1"));
-                lblLongestStreak.setText(String.format("By %s: %s", "X", cleanCurrentStreak));
-            }
-
-            session.clearStreak();
-
-            session.addToStreak(currentSymbol);
-
-        } else {
-
-            session.clearStreak();
-
-            session.addToStreak(currentSymbol);
-
-            String wholeCurrentStreak = lblCurrentStreak.getText();
-            String wholeLongestStreak = lblLongestStreak.getText();
-
-            if (currentSymbol.equals("X")) {
-
-                lblCurrentStreak.setText(String.format("By %s: %s", "X", "1"));
-            } else {
-
-                lblCurrentStreak.setText(String.format("By %s: %s", "O", "1"));
-            }
-
-            if (wholeCurrentStreak.equals(wholeLongestStreak)) {
-                return;
-            }
-
-            lblLongestStreak.setText(String.format("By %s, %s: %s", "X", "O", cleanLongestStreak));
-
-        }
-    }
-
-    //? <<<--->>> Score & Label Utilities <<<--->>>
-
-    /**
-     * Increments the numeric score displayed in the given label by 1.
-     * <p>
-     * This is typically called when a player wins or when a tie occurs
-     *
-     * @param lblScore the label whose score text should be updated (e.g. "Score:
-     *                 3")
-     */
-    public void setScore(Label lblScore) {
-
-        String score = lblScore.getText();
-        String cleanScore = makeCleanScore(score);
-        int scoreInt = Integer.parseInt(cleanScore);
-        scoreInt++;
-        lblScore.setText(Integer.toString(scoreInt));
-
-    }
-
-    /**
-     * Extracts and returns only the symbol ("X" or "O") from a given string.
-     * <p>
-     * Useful to determine which symbol is referenced in label content.
-     *
-     * @param score the full label string (e.g. "Streak by X: 6")
-     * @return the character "X" or "O", if present
-     */
-    public String makeCleanScore(String score) {
-        return score.replaceAll("[^0-9]", "");
-    }
-
-    /**
-     * Increments the score of the player who owns the current symbol.
-     * <p>
-     * If the symbol is "X", it updates the human player’s score.
-     * If the symbol is "O", it updates the robot’s score.
-     *
-     * @param currentSymbol the symbol of the current player ("X" or "O")
-     */
-    public String makeCleanSymbol(String score) {
-        return score.replaceAll("[^XO]", "");
-    }
-
-    public void setScoreOnRightLabel(String currentSymbol) {
-        if (currentSymbol.equals("X")) {
-            setScore(lblPlayerScore);
-        } else {
-            setScore(lblRobotScore);
         }
     }
 
