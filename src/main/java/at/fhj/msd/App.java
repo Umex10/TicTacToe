@@ -4,7 +4,6 @@ import java.io.IOException;
 
 import at.fhj.msd.client.Client;
 import at.fhj.msd.controller.Login;
-import at.fhj.msd.controller.SignUp;
 import at.fhj.msd.game.engine.Session;
 import at.fhj.msd.util.scenemanager.SceneManager;
 import javafx.application.Application;
@@ -93,6 +92,13 @@ public class App extends Application {
                 e.printStackTrace();
             }
         }).start();
+
+        stage.setOnCloseRequest(event -> {
+            System.out.println("JavaFX is closing...");
+
+            controllerLogin.getClient().closeResources();
+
+        });
 
         stage.setTitle("TicTacToe");
         stage.setScene(scene);

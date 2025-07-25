@@ -75,12 +75,11 @@ public class Menu implements Initializable, InitializableWithData {
         Tooltip.install(lblInfo3, tooltip3);
         tooltip3.setShowDelay(Duration.millis(100));
 
-        
     }
 
     /**
-    * {@inheritDoc}
-    */
+     * {@inheritDoc}
+     */
     @Override
     public void initData(Client client, Player player, Session session, SceneManager sceneManager) {
         this.client = client;
@@ -116,10 +115,9 @@ public class Menu implements Initializable, InitializableWithData {
         sceneManager.switchTo("/layouts/mode2.fxml", "/styles/mode2.css", 781, 920);
     }
 
-
     public void switchToLeaderboard(ActionEvent event) throws IOException {
 
-        sceneManager.switchTo("/layouts/leaderboard.fxml", "/styles/leaderboard.css", 1291, 780);
+        sceneManager.switchTo("/layouts/leaderboard.fxml", "/styles/leaderboard.css", 1457, 800);
     }
 
 }

@@ -5,7 +5,6 @@ import at.fhj.msd.game.dto.Information;
 import at.fhj.msd.game.engine.Session;
 import at.fhj.msd.util.game.board.BoardUtils;
 
-
 public class StatusManager {
 
     private Client client;

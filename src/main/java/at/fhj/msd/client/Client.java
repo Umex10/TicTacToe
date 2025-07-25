@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
+
 /**
  * Client class to handle the connection and communication with the server.
  * It manages sending objects to the server and receiving responses like status
@@ -14,9 +15,9 @@ public class Client {
     private String host;
     private int pt;
 
-    Socket socket;
-    ObjectOutputStream oos;
-    ObjectInputStream ois;
+    private Socket socket;
+    private ObjectOutputStream oos;
+    private ObjectInputStream ois;
 
     /**
      * Constructs a new Client instance and establishes a connection to the server.
@@ -60,7 +61,8 @@ public class Client {
             oos.flush();
 
         } catch (IOException e) {
-            System.out.println("Error while sending object from client to server");
+            System.err.println("[ERROR] [ask] I/O error while sending object from client to server.");
+            System.err.println("Cause: " + e.getMessage());
             e.printStackTrace();
         }
 
@@ -69,19 +71,23 @@ public class Client {
     /**
      * Reads an object sent by the server.
      * <p>
-     * This method waits for an object to be received from the server via the {@link ObjectInputStream}.
-     * It handles potential exceptions during the reading process, such as {@link IOException} or
+     * This method waits for an object to be received from the server via the
+     * {@link ObjectInputStream}.
+     * It handles potential exceptions during the reading process, such as
+     * {@link IOException} or
      * {@link ClassNotFoundException}, and returns the received object.
      * </p>
      * <p>
      * If an error occurs during the reading process:
      * <ul>
-     *   <li>An error message is printed to the console.</li>
-     *   <li>{@code null} is returned to indicate that the object could not be read.</li>
+     * <li>An error message is printed to the console.</li>
+     * <li>{@code null} is returned to indicate that the object could not be
+     * read.</li>
      * </ul>
      * </p>
      *
-     * @return the object received from the server, or {@code null} if an error occurs
+     * @return the object received from the server, or {@code null} if an error
+     *         occurs
      */
     public Object read() {
         try {
@@ -92,7 +98,8 @@ public class Client {
             e.printStackTrace();
             return null;
         } catch (ClassNotFoundException e) {
-            System.out.println("The class was not found while casting the sent object from the server");
+            System.err.println("[ERROR] [read] ClassNotFoundException while casting received object from server.");
+            System.err.println("Cause: " + e.getMessage());
             e.printStackTrace();
             return null;
         }
@@ -107,6 +114,22 @@ public class Client {
     @Override
     public String toString() {
         return String.format("On host: %s and on pt: %d", this.host, this.pt);
+    }
+
+    public void closeResources() {
+        try {
+            if (oos != null)
+                oos.close();
+            if (ois != null)
+                ois.close();
+            if ((socket != null) && !socket.isClosed())
+                socket.close();
+            System.out.println("Closed client successfully");
+        } catch (IOException e) {
+            System.err.println("[ERROR] [closeResources] I/O error while closing client resources.");
+            System.err.println("Cause: " + e.getMessage());
+            e.printStackTrace();
+        }
     }
 
 }

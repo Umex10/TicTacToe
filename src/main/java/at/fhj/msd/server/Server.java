@@ -1,5 +1,6 @@
 package at.fhj.msd.server;
 
+import java.io.EOFException;
 import java.io.File;
 import java.io.IOException;
 import java.io.ObjectInputStream;
@@ -12,8 +13,11 @@ import java.nio.file.Files;
 
 import java.nio.file.Paths;
 import java.security.SecureRandom;
-import java.util.ArrayList;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -21,6 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
+import at.fhj.msd.controller.Leaderboard;
 import at.fhj.msd.game.dto.GameDetails;
 import at.fhj.msd.game.dto.Information;
 import at.fhj.msd.game.dto.LeaderboardManager;
@@ -58,6 +63,7 @@ public class Server {
 
     private int pt;
     private int count;
+
     private List<SignUpObject> signUpObjects;
     private List<Player> players;
     private List<LeaderboardObject> leaderboard;
@@ -69,7 +75,7 @@ public class Server {
     /**
      * Constructs a new server instance on the specified port.
      *
-     * @param pt the port to listen on; must be in the range [1024, 65535]
+     * @param pt the pt to listen on; must be in the range [1024, 65535]
      * @throws IllegalArgumentException if the port is out of the valid range
      */
     public Server(int pt) {
@@ -103,9 +109,9 @@ public class Server {
             }
 
         } catch (IOException e) {
-            System.out.println("Error occured on Server site while listening for new connections!");
+            System.err.println("[ERROR] [listen()] Failed to accept client connection or bind ServerSocket.");
+            System.err.println("Cause: " + e.getMessage());
             e.printStackTrace();
-
         }
     }
 
@@ -149,12 +155,17 @@ public class Server {
                 }
             }
 
+        } catch (EOFException e) {
+            System.out.println("[INFO] [handleClient()] Client closed the connection (EOF reached).");
         } catch (IOException e) {
-            System.out.println("Error occured on Server site while handling the client");
+            System.err.println("[ERROR] [handleClient()] I/O error while communicating with the client.");
+            System.err.println("Cause: " + e.getMessage());
             e.printStackTrace();
         } catch (ClassNotFoundException e) {
-            System.out.println("The recieved object could not be matched with a class");
+            System.err.println("[ERROR] [handleClient()] Received unknown object type from client.");
+            System.err.println("Cause: " + e.getMessage());
             e.printStackTrace();
+            System.out.println();
         }
 
     }
@@ -370,10 +381,9 @@ public class Server {
             this.signUpObjects = newList;
 
         } catch (IOException e) {
-
-            System.out.println("Error while reading current data.json to recieve current SignUpObjects");
+            System.err.println("[ERROR] [getCurrentSignUpList()] Failed to read or parse 'data/data.json'.");
+            System.err.println("Cause: " + e.getMessage());
             e.printStackTrace();
-
         }
     }
 
@@ -411,10 +421,9 @@ public class Server {
             this.players = newList;
 
         } catch (IOException e) {
-
-            System.out.println("Error while reading current data.json to recieve current Players");
+            System.err.println("[ERROR] [getCurrentPlayers()] Failed to read or parse 'data/player.json'.");
+            System.err.println("Cause: " + e.getMessage());
             e.printStackTrace();
-
         }
     }
 
@@ -494,10 +503,12 @@ public class Server {
                 }
 
             } catch (ClassNotFoundException e) {
-                System.out.println("The casting class was not found inside handleLeaderboard");
+                System.err.println("[ERROR] [handleLeaderboard()] Failed to cast incoming object from client.");
+                System.err.println("Cause: " + e.getMessage());
                 e.printStackTrace();
             } catch (IOException e) {
-                System.out.println("Error while reading messages from client inside handleLeaderboard");
+                System.err.println("[ERROR] [handleLeaderboard()] I/O error while reading from client.");
+                System.err.println("Cause: " + e.getMessage());
                 e.printStackTrace();
             }
         }
@@ -545,6 +556,22 @@ public class Server {
         }
 
         handleLeaderboardObject(leaderboardObject);
+
+    }
+
+    public void sortLeaderboardObjects() {
+
+        Comparator<LeaderboardObject> multiComparator = Comparator
+                .comparingInt(LeaderboardObject::getWins).reversed()
+                .thenComparingInt(LeaderboardObject::getLosses)
+                .thenComparing(Comparator.comparingInt(LeaderboardObject::getLongestStreak).reversed());
+
+        Collections.sort(this.leaderboard, multiComparator);
+
+        int place = 0;
+        for (LeaderboardObject leaderboardObject : this.leaderboard) {
+            leaderboardObject.setPlace(++place);
+        }
 
     }
 
@@ -621,9 +648,9 @@ public class Server {
             this.leaderboard = newList;
 
         } catch (IOException e) {
-            System.out.println("Error whiel reading current Leaderboard");
+            System.err.println("[ERROR] [getCurrentLeaderboard()] I/O error while reading leaderboard.json.");
+            System.err.println("Cause: " + e.getMessage());
             e.printStackTrace();
-
         }
     }
 
@@ -654,6 +681,8 @@ public class Server {
 
         getCurrentLeaderboard();
         LeaderboardManager.setLeaderboardList(this.leaderboard);
+        // List<LeaderboardObject> newLeaderboard =
+        // LeaderboardManager.getLeaderboardList();
 
         try {
             while (true) {
@@ -674,15 +703,21 @@ public class Server {
                     handleLeaderboard(oos, ois);
                 } else if (gamemode.equals("UPDATE_LIST")) {
                     System.out.println("Inside Update list request");
+                    sortLeaderboardObjects();
+                    LeaderboardManager.setLeaderboardList(this.leaderboard);
                     writeNewLeaderboardToFile();
                 }
             }
 
         } catch (ClassNotFoundException e) {
-
+            System.err.println("[ERROR] [gameMenu()] Received object could not be cast to expected class.");
+            System.err.println("Cause: " + e.getMessage());
             e.printStackTrace();
+        } catch (EOFException e) {
+            System.out.println("[INFO] [gameMenu()] Client closed the connection cleanly.");
         } catch (IOException e) {
-            System.out.println("Error occured whil recievig object to decide wich gamemode the user wants to play.");
+            System.err.println("[ERROR] [gameMenu()] I/O error while receiving game mode selection from client.");
+            System.err.println("Cause: " + e.getMessage());
             e.printStackTrace();
         }
 
@@ -784,14 +819,14 @@ public class Server {
 
             gameMessages(oos, ois, gameSession);
 
-        } catch (
-
-        ClassNotFoundException e) {
-
+        } catch (ClassNotFoundException e) {
+            System.err.println("[ERROR] [updateMode1()] Received object could not be cast to expected class.");
+            System.err.println("Cause: " + e.getMessage());
             e.printStackTrace();
         } catch (IOException e) {
-            System.out.println(
-                    "Error occured while writing or reading to/from client. --> Creating new GameDetails object");
+            System.err.println(
+                    "[ERROR] [updateMode1()] I/O error while reading GameDetails or communicating with client.");
+            System.err.println("Cause: " + e.getMessage());
             e.printStackTrace();
         }
 
@@ -859,14 +894,14 @@ public class Server {
 
             gameMessages(oos, ois, gameSession);
 
-        } catch (
-
-        ClassNotFoundException e) {
-
+        } catch (ClassNotFoundException e) {
+            System.err.println("[ERROR] [updateMode2()] Received object could not be cast to expected class.");
+            System.err.println("Cause: " + e.getMessage());
             e.printStackTrace();
         } catch (IOException e) {
-            System.out.println(
-                    "Error occured while writing or reading to/from client. --> Creating new GameDetails object");
+            System.err.println(
+                    "[ERROR] [updateMode2()] I/O error while reading GameDetails or communicating with client.");
+            System.err.println("Cause: " + e.getMessage());
             e.printStackTrace();
         }
 
@@ -963,7 +998,6 @@ public class Server {
                         GamePlayer looser = game.getLooser();
 
                         updateWinLoss(winner, looser);
-                        // writeNewLeaderboardToFile();
 
                     } else if (action.equals("UPDATE_LEADERBOARD_TIE")) {
 
@@ -971,7 +1005,6 @@ public class Server {
                         GamePlayer variablePlayer = game.getGamePlayer2(); // Could be robot or local player...
 
                         updateTie(realPlayer, variablePlayer);
-                        // writeNewLeaderboardToFile();
 
                     } else if (action.equals("RESTART_GAME")) {
 
@@ -983,10 +1016,12 @@ public class Server {
 
             }
         } catch (ClassNotFoundException e) {
-
+            System.err.println("[ERROR] [gameMessages()] Received object could not be cast to expected class.");
+            System.err.println("Cause: " + e.getMessage());
             e.printStackTrace();
         } catch (IOException e) {
-            System.out.println("Error while recieving a message dedicated to the active game...");
+            System.err.println("[ERROR] [gameMessages()] I/O error while communicating with client.");
+            System.err.println("Cause: " + e.getMessage());
             e.printStackTrace();
         }
     }
@@ -1087,10 +1122,10 @@ public class Server {
             oos.flush();
 
         } catch (IOException e) {
-            System.out.println("Error occured while writing to the client");
+            System.err.println("[ERROR] [clearAndWrite] I/O error while writing object to client.");
+            System.err.println("Cause: " + e.getMessage());
             e.printStackTrace();
         }
-
     }
 
     /**
@@ -1106,7 +1141,8 @@ public class Server {
             Files.writeString(Paths.get(filePath), content);
 
         } catch (IOException e) {
-            System.out.println("Error while writing into file");
+            System.err.println("[ERROR] [writeToFile] I/O error while writing content to file.");
+            System.err.println("Cause: " + e.getMessage());
             e.printStackTrace();
         }
 
@@ -1126,7 +1162,8 @@ public class Server {
             oos.flush();
 
         } catch (IOException e) {
-            System.out.println("Error while sending data to client");
+            System.err.println("[ERROR] [writeToClient] I/O error while sending boolean to client.");
+            System.err.println("Cause: " + e.getMessage());
             e.printStackTrace();
         }
 
@@ -1145,7 +1182,8 @@ public class Server {
             oos.flush();
 
         } catch (IOException e) {
-            System.out.println("Error while sending player object to client");
+            System.err.println("[ERROR] [sendPlayer] I/O error while sending Player object to client.");
+            System.err.println("Cause: " + e.getMessage());
             e.printStackTrace();
         }
     }

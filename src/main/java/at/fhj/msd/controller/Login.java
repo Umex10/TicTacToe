@@ -57,6 +57,10 @@ public class Login implements Initializable, InitializableWithData {
     private Image dontShow;
     private Image show;
 
+    public Client getClient() {
+        return this.client;
+    }
+
     public void setClient(Client client) {
         this.client = client;
     }

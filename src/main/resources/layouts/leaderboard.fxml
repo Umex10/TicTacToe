@@ -10,9 +10,9 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<AnchorPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="752.0" prefWidth="1291.0" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="at.fhj.msd.controller.Leaderboard">
+<AnchorPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="808.0" prefWidth="1457.0" xmlns="http://javafx.com/javafx/23.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="at.fhj.msd.controller.Leaderboard">
    <children>
-      <VBox layoutX="57.0" layoutY="39.0" prefHeight="654.0" prefWidth="1177.0">
+      <VBox layoutX="57.0" layoutY="39.0" prefHeight="686.0" prefWidth="1345.0">
          <children>
             <HBox alignment="CENTER" prefHeight="75.0" prefWidth="1287.0">
                <children>
@@ -27,15 +27,16 @@
             </HBox>
             <TableView fx:id="tblView" prefHeight="583.0" prefWidth="1157.0">
               <columns>
+                  <TableColumn fx:id="colPlace" prefWidth="75.0" text="Place" />
                 <TableColumn fx:id="colPlayerID" prefWidth="130.0" text="Player ID" />
-                <TableColumn fx:id="colName" prefWidth="148.0" text="Name" />
-                  <TableColumn fx:id="colMatchesPlayed" prefWidth="144.0" text="Matches Played" />
-                  <TableColumn fx:id="colWins" minWidth="0.0" prefWidth="100.0" text="Wins" />
-                  <TableColumn fx:id="colLosses" prefWidth="100.0" text="Losses" />
-                  <TableColumn fx:id="colWinrate" prefWidth="100.0" text="Winrate" />
-                  <TableColumn fx:id="colTies" prefWidth="100.0" text="Ties" />
-                  <TableColumn fx:id="colCurrentStreak" prefWidth="157.0" text="Current Streak" />
-                  <TableColumn fx:id="colLongestStreak" prefWidth="192.0" text="Longest Streak" />
+                <TableColumn fx:id="colName" prefWidth="167.0" text="Name" />
+                  <TableColumn fx:id="colMatchesPlayed" prefWidth="152.0" text="Matches Played" />
+                  <TableColumn fx:id="colWins" minWidth="0.0" prefWidth="116.66668701171875" text="Wins" />
+                  <TableColumn fx:id="colLosses" prefWidth="87.33331298828125" text="Losses" />
+                  <TableColumn fx:id="colWinrate" prefWidth="100.33331298828125" text="Winrate" />
+                  <TableColumn fx:id="colTies" prefWidth="112.0" text="Ties" />
+                  <TableColumn fx:id="colCurrentStreak" prefWidth="204.6666259765625" text="Current Streak" />
+                  <TableColumn fx:id="colLongestStreak" prefWidth="198.3333740234375" text="Longest Streak" />
               </columns>
             </TableView>
          </children>

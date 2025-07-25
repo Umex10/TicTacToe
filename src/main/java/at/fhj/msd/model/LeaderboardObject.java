@@ -5,21 +5,27 @@ import java.io.Serializable;
 /**
  * Represents an entry in the leaderboard for the Tic Tac Toe application.
  * <p>
- * This class encapsulates player statistics such as matches played, wins, losses,
- * ties, win rate, and streaks. It is used to track and display player performance
+ * This class encapsulates player statistics such as matches played, wins,
+ * losses,
+ * ties, win rate, and streaks. It is used to track and display player
+ * performance
  * on the leaderboard.
  * </p>
  * <p>
- * The {@code LeaderboardObject} class is serializable, allowing it to be transferred
+ * The {@code LeaderboardObject} class is serializable, allowing it to be
+ * transferred
  * over the network or persisted as part of the game state.
  * </p>
  * <p>
- * A no-argument constructor is provided to facilitate JSON serialization and deserialization,
+ * A no-argument constructor is provided to facilitate JSON serialization and
+ * deserialization,
  * enabling seamless integration with libraries like Gson
  * </p>
  */
 public class LeaderboardObject implements Serializable {
 
+    private static int globalPlace = 0;
+    private int place;
     private String playerID;
     private String name;
     private int matchesPlayed;
@@ -31,6 +37,7 @@ public class LeaderboardObject implements Serializable {
     private int longestStreak;
 
     public LeaderboardObject() {
+        this.place = ++globalPlace;
         this.playerID = "";
         this.name = "";
         this.matchesPlayed = 0;
@@ -43,6 +50,7 @@ public class LeaderboardObject implements Serializable {
     }
 
     public LeaderboardObject(String playerID, String name) {
+        this.place = ++globalPlace;
         this.playerID = playerID;
         this.name = name;
         this.matchesPlayed = 0;
@@ -52,6 +60,14 @@ public class LeaderboardObject implements Serializable {
         this.ties = 0;
         this.currentStreak = 0;
         this.longestStreak = 0;
+    }
+
+    public int getPlace() {
+        return this.place;
+    }
+
+    public void setPlace(int place) {
+        this.place = place;
     }
 
     public String getPlayerID() {

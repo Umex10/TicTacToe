@@ -62,6 +62,8 @@ public class Leaderboard implements Initializable, InitializableWithData, Refres
     TableView<LeaderboardObject> tblView;
 
     @FXML
+    private TableColumn<LeaderboardObject, String> colPlace;
+    @FXML
     private TableColumn<LeaderboardObject, String> colPlayerID;
     @FXML
     private TableColumn<LeaderboardObject, String> colName;
@@ -123,6 +125,7 @@ public class Leaderboard implements Initializable, InitializableWithData, Refres
         imgView1.setImage(img);
         imgView2.setImage(img);
 
+        colPlace.setCellValueFactory(new PropertyValueFactory<>("place"));
         colPlayerID.setCellValueFactory(new PropertyValueFactory<>("playerID"));
         colName.setCellValueFactory(new PropertyValueFactory<>("name"));
         colMatchesPlayed.setCellValueFactory(new PropertyValueFactory<>("matchesPlayed"));
