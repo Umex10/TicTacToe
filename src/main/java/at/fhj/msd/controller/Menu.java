@@ -38,7 +38,7 @@ public class Menu implements Initializable, InitializableWithData {
     Button btnMode1, btnMode2;
 
     @FXML
-    Label lblInfo1, lblInfo2, lblInfo3;
+    Label lblInfo1, lblInfo2, lblInfo3, lblInfo4;
 
     /**
      * Initializes the controller when {@code menu.fxml} is loaded.
@@ -74,6 +74,11 @@ public class Menu implements Initializable, InitializableWithData {
 
         Tooltip.install(lblInfo3, tooltip3);
         tooltip3.setShowDelay(Duration.millis(100));
+
+        Tooltip tooltip4 = new Tooltip("Play against a second javaFX window locally!");
+
+        Tooltip.install(lblInfo4, tooltip4);
+        tooltip4.setShowDelay(Duration.millis(100));
 
     }
 
@@ -113,6 +118,10 @@ public class Menu implements Initializable, InitializableWithData {
      */
     public void switchToMode2(ActionEvent event) throws IOException {
         sceneManager.switchTo("/layouts/mode2.fxml", "/styles/mode2.css", 781, 920);
+    }
+
+    public void switchToMode3(ActionEvent event) throws IOException {
+        sceneManager.switchTo("/layouts/mode3.fxml", "/styles/mode3.css", 781, 920);
     }
 
     public void switchToLeaderboard(ActionEvent event) throws IOException {

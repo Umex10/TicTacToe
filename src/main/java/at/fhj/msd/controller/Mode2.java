@@ -311,7 +311,6 @@ public class Mode2 implements Initializable, InitializableWithData, Refresh, Cou
         }
 
         countdown.timer();
-        ;
 
         // Asking for current Player again
         statusCodes.CurrentGameplayerRequest();

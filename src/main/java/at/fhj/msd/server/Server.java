@@ -9,28 +9,32 @@ import java.io.ObjectOutputStream;
 import java.lang.reflect.Type;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.nio.file.Files;
 
 import java.nio.file.Paths;
 import java.security.SecureRandom;
 
 import java.util.ArrayList;
-import java.util.Collection;
+
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
-import at.fhj.msd.controller.Leaderboard;
 import at.fhj.msd.game.dto.GameDetails;
 import at.fhj.msd.game.dto.Information;
 import at.fhj.msd.game.dto.LeaderboardManager;
 import at.fhj.msd.game.dto.Move;
 import at.fhj.msd.game.dto.MoveMessage;
+import at.fhj.msd.game.dto.StreamInfo;
 import at.fhj.msd.game.engine.Game;
 import at.fhj.msd.game.engine.GamePlayer;
 import at.fhj.msd.game.engine.GameSession;
@@ -42,6 +46,9 @@ import at.fhj.msd.model.LeaderboardObject;
 import at.fhj.msd.model.LoginObject;
 import at.fhj.msd.model.Player;
 import at.fhj.msd.model.SignUpObject;
+import at.fhj.msd.util.game.WaitingClient;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * The {@code Server} class handles incoming client connections and processes
@@ -69,6 +76,11 @@ public class Server {
     private List<LeaderboardObject> leaderboard;
 
     Map<String, GameSession> games = new ConcurrentHashMap<>();
+
+    private Queue<WaitingClient> waitingClients = new ConcurrentLinkedQueue<>();
+
+    public CountDownLatch gameOverLatch = new CountDownLatch(1);
+    AtomicBoolean matchmakingAlive = new AtomicBoolean(true);
 
     // ? <<<--->>> Server Initialization & Startup <<<--->>>
 
@@ -139,7 +151,7 @@ public class Server {
                     boolean loginStatus = handleLogin(oos, ois, loginObject);
                     if (loginStatus) {
 
-                        gameMenu(oos, ois);
+                        gameMenu(oos, ois, socket);
 
                     }
                 }
@@ -148,7 +160,7 @@ public class Server {
                     boolean signUpStatus = handleSignUp(oos, ois, signUpObject);
                     if (signUpStatus) {
 
-                        gameMenu(oos, ois);
+                        gameMenu(oos, ois, socket);
 
                     }
 
@@ -595,7 +607,6 @@ public class Server {
 
         }
         return false;
-
     }
 
     /**
@@ -677,7 +688,7 @@ public class Server {
      * @param oos the output stream to the client
      * @param ois the input stream from the client
      */
-    public void gameMenu(ObjectOutputStream oos, ObjectInputStream ois) {
+    public void gameMenu(ObjectOutputStream oos, ObjectInputStream ois, Socket socket) {
 
         getCurrentLeaderboard();
         LeaderboardManager.setLeaderboardList(this.leaderboard);
@@ -698,6 +709,9 @@ public class Server {
                 } else if (gamemode.equals("Mode2")) {
                     System.out.println("Accessing Mode2... \n");
                     updateMode2(oos, ois);
+                } else if (gamemode.equals("Mode3")) {
+                    System.out.println("Accessing Mode3... \n");
+                    updateMode3(oos, ois, socket);
                 } else if (gamemode.equals("Leaderboard")) {
                     System.out.println("Accessing Leaderboard... \n");
                     handleLeaderboard(oos, ois);
@@ -907,6 +921,334 @@ public class Server {
 
     }
 
+    public void updateMode3(ObjectOutputStream oos, ObjectInputStream ois, Socket socket) {
+
+        try {
+
+            System.out.println("Reading gameDetails from client...");
+
+            GameDetails details = (GameDetails) ois.readObject();
+            System.out.println("received the detials for GameDetails...");
+
+            WaitingClient newClient = new WaitingClient(oos, ois, details);
+
+            if (waitingClients.isEmpty()) {
+                waitingClients.add(newClient);
+                oos.writeObject(new Information(null, "WAITING_FOR_ENEMY"));
+                System.out.println("Client added to queue and is now waiting...");
+
+                CountDownLatch latch = new CountDownLatch(1);
+
+                // Thread 1: Watch for second client arrival
+                Thread matchmakingWatcher = new Thread(() -> {
+                    try {
+                        while (true) {
+                            if (waitingClients.peek() != newClient) {
+                                System.out.println("Second client connected!");
+                                matchmakingAlive.set(false);
+                                latch.countDown();
+                                break;
+                            }
+                            Thread.sleep(200); // small pause
+                        }
+                    } catch (Exception e) {
+                        System.out.println("Matchmaking watcher error: " + e.getMessage());
+                    }
+                });
+
+                // Thread 2: Watch for LEAVE_MODE3
+                Thread leaveListener = new Thread(() -> {
+                    try {
+                        socket.setSoTimeout(500);
+                        while (matchmakingAlive.get()) {
+                            try {
+                                Object obj = ois.readObject();
+                                if (obj instanceof Information info && "LEAVE_MODE3".equals(info.action)) {
+                                    waitingClients.remove(newClient);
+                                    clearAndWrite(oos, new Information(null, "LEAVE_MODE3_CONFIRMED"));
+                                    System.out.println("Client sent LEAVE_MODE3. Exiting...");
+                                    matchmakingAlive.set(false);
+                                    latch.countDown(); // signal the other thread to end
+                                    return;
+                                }
+                            } catch (SocketTimeoutException e) {
+                                // no input, keep waiting
+                            }
+                        }
+                    } catch (Exception e) {
+                        System.out.println("LeaveListener error: " + e.getMessage());
+                        waitingClients.remove(newClient);
+                        matchmakingAlive.set(false);
+                        latch.countDown(); // ensure cleanup
+                    }
+                });
+
+                matchmakingWatcher.start();
+                leaveListener.start();
+
+                // Wait until one of the threads triggers exit
+                latch.await();
+                matchmakingWatcher.interrupt();
+                leaveListener.interrupt();
+
+                // Cleanup
+                System.out.println("Matchmaking or LEAVE complete. Ending waiting loop.");
+                socket.setSoTimeout(0);
+
+                // Now check: was client removed or is matched?
+                if (!waitingClients.contains(newClient)) {
+                    return; // Client left
+                }
+
+                // Else, second client arrived
+                // Proceed with matchmaking as before...
+            } else {
+
+                WaitingClient enemyClient;
+
+                enemyClient = waitingClients.poll();
+
+                socket.setSoTimeout(0);
+
+                String id = uniqueID(8);
+                details.gameID = id;
+                enemyClient.details.gameID = id;
+
+                Game game = new Game(details.boardstate);
+                game.setSession(details.session);
+
+                GamePlayer enemyPlayer = new GamePlayer(enemyClient.details.player, "X", null, true);
+
+                GamePlayer thisPlayer = new GamePlayer(details.player, "O", null, false);
+
+                System.out.println(enemyPlayer.getPlayer().getName());
+                System.out.println(thisPlayer.getPlayer().getName());
+
+                if (game.start() == 0) {
+                    // not changing turns... staying the same
+
+                    game.setGamePlayer(enemyPlayer, thisPlayer);
+                    game.currentPlayer = enemyPlayer;
+
+                    Information whoStartsForPlayer1 = new Information(id, "X_STARTS");
+                    clearAndWrite(enemyClient.oos, whoStartsForPlayer1);
+                    clearAndWrite(enemyClient.oos, thisPlayer);
+                    clearAndWrite(enemyClient.oos, enemyClient.details);
+
+                    Information whoStartsForPlayer2 = new Information(id, "X_STARTS");
+                    clearAndWrite(oos, whoStartsForPlayer2);
+                    clearAndWrite(oos, enemyPlayer);
+                    clearAndWrite(oos, details);
+
+                } else {
+
+                    // changing turns
+
+                    enemyPlayer.setMyTurn(false);
+                    thisPlayer.setMyTurn(true);
+
+                    game.setGamePlayer(enemyPlayer, thisPlayer);
+                    game.currentPlayer = thisPlayer;
+
+                    Information whoStartsForPlayer1 = new Information(id, "O_STARTS");
+                    clearAndWrite(enemyClient.oos, whoStartsForPlayer1);
+                    System.out.println("Sending enemy player for Label...");
+                    clearAndWrite(enemyClient.oos, thisPlayer);
+                    clearAndWrite(enemyClient.oos, enemyClient.details);
+
+                    Information whoStartsForPlayer2 = new Information(id, "O_STARTS");
+                    clearAndWrite(oos, whoStartsForPlayer2);
+                    clearAndWrite(oos, enemyPlayer);
+                    clearAndWrite(oos, details);
+                }
+
+                System.out.println("Conductings checks for Leaderboard account");
+
+                boolean hasAccount1 = checkForLeaderboardObject(enemyPlayer.getPlayer().getId());
+                boolean hasAccount2 = checkForLeaderboardObject(thisPlayer.getPlayer().getId());
+
+                if (!hasAccount1) {
+                    createLeaderboardObject(enemyPlayer, false);
+                }
+
+                if (!hasAccount2) {
+                    createLeaderboardObject(thisPlayer, false);
+                }
+
+                System.out.println("Creating GameSession object for gameMessages.");
+
+                GameSession gameSession = new GameSession(id, game, null);
+                games.put(id, gameSession);
+
+                String enemyPlayerID = enemyClient.details.player.getId();
+                String newClientPlayerID = newClient.details.player.getId();
+
+                StreamInfo enemyInfo = new StreamInfo(enemyPlayerID, enemyClient.oos, enemyClient.ois);
+                StreamInfo newClientInfo = new StreamInfo(newClientPlayerID, oos, ois);
+
+                new Thread(() -> gameMessages2(enemyInfo, newClientInfo, gameSession)).start();
+                new Thread(() -> gameMessages2(newClientInfo, enemyInfo, gameSession)).start();
+
+                gameOverLatch.await();
+
+            }
+
+        } catch (ClassNotFoundException e) {
+            System.err.println("[ERROR] [updateMode3()] Received object could not be cast to expected class.");
+            System.err.println("Cause: " + e.getMessage());
+            e.printStackTrace();
+        } catch (IOException e) {
+            System.err.println(
+                    "[ERROR] [updateMode3()] I/O error while reading GameDetails or communicating with client.");
+            System.err.println("Cause: " + e.getMessage());
+            e.printStackTrace();
+        } catch (InterruptedException e) {
+        }
+
+    }
+
+    public void gameMessages2(StreamInfo thisInfo, StreamInfo enemyInfo, GameSession gameSession) {
+        try {
+            sendTurnInfos(thisInfo, enemyInfo, gameSession);
+            System.out.println("Both clients should now whos turn it is.");
+            while (true) {
+                Object object = thisInfo.ois.readObject();
+
+                if (object instanceof MoveMessage) {
+                    System.out.println("Object was a MoveMessage. Conducting...");
+                    MoveMessage moveMessage = (MoveMessage) object;
+                    String gameID = moveMessage.gameID;
+                    GameSession gameSession2 = games.get(gameID);
+
+                    System.out.println(games.get(gameID));
+
+                    if (!gameSession2.equals(gameSession)) {
+                        return;
+                    }
+
+                    String action = moveMessage.action;
+                    synchronized (gameSession2) {
+                        Game game = gameSession2.game;
+
+                        if (action.equals("MOVE_ROBOT")) {
+                            Move move = gameSession.moveStrategy.makeMove(game.field);
+
+                            game.field[move.r][move.c] = game.currentPlayer.getSymbol();
+                            clearAndWrite(thisInfo.oos, move);
+
+                        } else if (action.equals("MOVE_PLAYER")) {
+
+                            System.out.println("Move was requested by a real player...");
+
+                            if (game.field[moveMessage.row][moveMessage.col].isEmpty()) {
+                                game.field[moveMessage.row][moveMessage.col] = game.currentPlayer.getSymbol();
+
+                                Information info = new Information(gameID, "MOVE_OK");
+
+                                clearAndWrite(thisInfo.oos, info);
+
+                                System.out.println("Move was OK!\n");
+                            } else {
+                                System.out.println("Move was requested by a real player...");
+                                Information info = new Information(gameID, "MOVE_NOT_OK");
+                                clearAndWrite(thisInfo.oos, info);
+                                System.out.println("Move was NOT OK!\n");
+                                continue;
+                            }
+                        }
+                    }
+
+                } else if (object instanceof Information) {
+                    System.out.println("Object was a Information. Conducting...");
+                    Information info = (Information) object;
+                    String gameID = info.gameID;
+                    GameSession gameSession2 = games.get(gameID);
+
+                    System.out.println(games.get(gameID));
+
+                    if (!gameSession2.equals(gameSession)) {
+
+                        return;
+                    }
+
+                    String action = info.action;
+                    synchronized (gameSession2) {
+                        Game game = gameSession2.game;
+                        if (action.equals("GET_CURRENT_GAMEPLAYER")) {
+                            System.out.println("Current Player: " + game.currentPlayer + "\n");
+                            clearAndWrite(thisInfo.oos, game.currentPlayer);
+
+                        } else if (action.equals("GET_WIN_TIE_STATUS")) {
+
+                            clearAndWrite(thisInfo.oos, game.isWin);
+                            clearAndWrite(thisInfo.oos, game.isTie);
+
+                        } else if (action.equals("UPDATE_GAME")) {
+
+                            System.out.println("Updating the game on server.\n");
+                            game.updateGame();
+                            sendTurnInfos(thisInfo, enemyInfo, gameSession);
+                        } else if (action.equals("GET_CURRENT_ARRAY")) {
+
+                            System.out.println("Writing current Array to Client.\n");
+                            clearAndWrite(thisInfo.oos, game.field);
+
+                        } else if (action.equals("GET_WINNER")) {
+
+                            String winner = game.getWinner().getSymbol();
+                            clearAndWrite(thisInfo.oos, winner);
+
+                        } else if (action.equals("UPDATE_LEADERBOARD_WIN")) {
+
+                            GamePlayer winner = game.getWinner();
+                            GamePlayer looser = game.getLooser();
+
+                            updateWinLoss(winner, looser);
+
+                        } else if (action.equals("UPDATE_LEADERBOARD_TIE")) {
+
+                            GamePlayer realPlayer = game.getGamePlayer1();
+                            GamePlayer variablePlayer = game.getGamePlayer2(); // Could be robot or local player...
+
+                            updateTie(realPlayer, variablePlayer);
+
+                        } else if (action.equals("RESTART_GAME")) {
+                            gameOverLatch.countDown();
+                            break;
+                        }
+
+                    }
+
+                }
+            }
+
+            return;
+
+        } catch (ClassNotFoundException e) {
+            System.err.println("[ERROR] [gameMessages2()] Received object could not be cast to expected class.");
+            System.err.println("Cause: " + e.getMessage());
+            e.printStackTrace();
+        } catch (IOException e) {
+            System.err.println("[ERROR] [gameMessages2()] I/O error while communicating with client.");
+            System.err.println("Cause: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    public void sendTurnInfos(StreamInfo thisInfo, StreamInfo enemyInfo, GameSession gameSession) {
+
+        Information yourTurn = new Information(gameSession.gameID, "YOUR_TURN");
+        Information enemyTurn = new Information(gameSession.gameID, "ENEMY_TURN");
+
+        if (gameSession.game.currentPlayer.getPlayer().getId().equals(thisInfo.playerID)) {
+            clearAndWrite(thisInfo.oos, yourTurn);
+            clearAndWrite(enemyInfo.oos, enemyTurn);
+        } else {
+            clearAndWrite(thisInfo.oos, enemyTurn);
+            clearAndWrite(enemyInfo.oos, yourTurn);
+        }
+    }
+
     /**
      * Manages the main game message loop between server and client.
      * <p>
@@ -921,41 +1263,48 @@ public class Server {
      */
     public void gameMessages(ObjectOutputStream oos, ObjectInputStream ois, GameSession gameSession) {
         try {
-            boolean status = true;
-            while (status) {
+
+            System.out.println("Inside the thread...");
+            while (true) {
+
                 Object object = ois.readObject();
                 if (object instanceof MoveMessage) {
                     MoveMessage moveMessage = (MoveMessage) object;
                     String gameID = moveMessage.gameID;
                     GameSession gameSession2 = games.get(gameID);
 
+                    System.out.println("Inside moveMessage...");
+                    System.out.println(games.get(gameID));
+
                     if (!gameSession2.equals(gameSession)) {
                         return;
                     }
 
                     String action = moveMessage.action;
-                    Game game = gameSession2.game;
+                    synchronized (gameSession2) {
+                        Game game = gameSession2.game;
 
-                    if (action.equals("MOVE_ROBOT")) {
-                        Move move = gameSession.moveStrategy.makeMove(game.field);
-                        game.field[move.r][move.c] = game.currentPlayer.getSymbol();
-                        clearAndWrite(oos, move);
+                        if (action.equals("MOVE_ROBOT")) {
+                            Move move = gameSession.moveStrategy.makeMove(game.field);
+                            game.field[move.r][move.c] = game.currentPlayer.getSymbol();
+                            clearAndWrite(oos, move);
 
-                    } else if (action.equals("MOVE_PLAYER")) {
+                        } else if (action.equals("MOVE_PLAYER")) {
 
-                        if (game.field[moveMessage.row][moveMessage.col].isEmpty()) {
-                            game.field[moveMessage.row][moveMessage.col] = game.currentPlayer.getSymbol();
+                            if (game.field[moveMessage.row][moveMessage.col].isEmpty()) {
+                                game.field[moveMessage.row][moveMessage.col] = game.currentPlayer.getSymbol();
 
-                            Information info = new Information(gameID, "MOVE_OK");
+                                Information info = new Information(gameID, "MOVE_OK");
 
-                            clearAndWrite(oos, info);
+                                clearAndWrite(oos, info);
 
-                        } else {
+                            } else {
 
-                            Information info = new Information(gameID, "MOVE_NOT_OK");
-                            clearAndWrite(oos, info);
+                                Information info = new Information(gameID, "MOVE_NOT_OK");
+                                clearAndWrite(oos, info);
 
-                            continue;
+                                continue;
+                            }
                         }
                     }
 
@@ -964,57 +1313,62 @@ public class Server {
                     String gameID = info.gameID;
                     GameSession gameSession2 = games.get(gameID);
 
+                    System.out.println("Inside moveMessage...");
+                    System.out.println(games.get(gameID));
+
                     if (!gameSession2.equals(gameSession)) {
 
                         return;
                     }
 
                     String action = info.action;
-                    Game game = gameSession2.game;
-                    if (action.equals("GET_CURRENT_GAMEPLAYER")) {
+                    synchronized (gameSession2) {
+                        Game game = gameSession2.game;
+                        if (action.equals("GET_CURRENT_GAMEPLAYER")) {
+                            System.out.println("Current Player: " + game.currentPlayer);
+                            clearAndWrite(oos, game.currentPlayer);
 
-                        clearAndWrite(oos, game.currentPlayer);
+                        } else if (action.equals("GET_WIN_TIE_STATUS")) {
 
-                    } else if (action.equals("GET_WIN_TIE_STATUS")) {
+                            clearAndWrite(oos, game.isWin);
+                            clearAndWrite(oos, game.isTie);
 
-                        clearAndWrite(oos, game.isWin);
-                        clearAndWrite(oos, game.isTie);
+                        } else if (action.equals("UPDATE_GAME")) {
 
-                    } else if (action.equals("UPDATE_GAME")) {
+                            game.updateGame();
+                        } else if (action.equals("GET_CURRENT_ARRAY")) {
 
-                        game.updateGame();
-                    } else if (action.equals("GET_CURRENT_ARRAY")) {
+                            clearAndWrite(oos, game.field);
 
-                        clearAndWrite(oos, game.field);
+                        } else if (action.equals("GET_WINNER")) {
 
-                    } else if (action.equals("GET_WINNER")) {
+                            String winner = game.getWinner().getSymbol();
+                            clearAndWrite(oos, winner);
 
-                        String winner = game.getWinner().getSymbol();
-                        clearAndWrite(oos, winner);
+                        } else if (action.equals("UPDATE_LEADERBOARD_WIN")) {
 
-                    } else if (action.equals("UPDATE_LEADERBOARD_WIN")) {
+                            GamePlayer winner = game.getWinner();
+                            GamePlayer looser = game.getLooser();
 
-                        GamePlayer winner = game.getWinner();
-                        GamePlayer looser = game.getLooser();
+                            updateWinLoss(winner, looser);
 
-                        updateWinLoss(winner, looser);
+                        } else if (action.equals("UPDATE_LEADERBOARD_TIE")) {
 
-                    } else if (action.equals("UPDATE_LEADERBOARD_TIE")) {
+                            GamePlayer realPlayer = game.getGamePlayer1();
+                            GamePlayer variablePlayer = game.getGamePlayer2(); // Could be robot or local player...
 
-                        GamePlayer realPlayer = game.getGamePlayer1();
-                        GamePlayer variablePlayer = game.getGamePlayer2(); // Could be robot or local player...
+                            updateTie(realPlayer, variablePlayer);
 
-                        updateTie(realPlayer, variablePlayer);
+                        } else if (action.equals("RESTART_GAME")) {
 
-                    } else if (action.equals("RESTART_GAME")) {
+                            break;
+                        }
 
-                        status = false;
-                        break;
                     }
 
                 }
-
             }
+
         } catch (ClassNotFoundException e) {
             System.err.println("[ERROR] [gameMessages()] Received object could not be cast to expected class.");
             System.err.println("Cause: " + e.getMessage());
@@ -1025,7 +1379,6 @@ public class Server {
             e.printStackTrace();
         }
     }
-
     // ? <<<--->>> Game Statistics & Updates <<<--->>>
 
     /**

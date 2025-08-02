@@ -28,7 +28,7 @@
 
 /* Info Labels (ⓘ) */
 #lblInfo1,
-#lblInfo2 {
+#lblInfo2, #lblInfo3, #lblInfo4  {
   -fx-text-fill: #243b53; /* dunkles Blau, gut sichtbar */
   -fx-font-weight: bold;
   -fx-cursor: hand;
@@ -37,16 +37,15 @@
 }
 
 #lblInfo1:hover,
-#lblInfo2:hover {
+#lblInfo2:hover, #lblInfo3:hover,
+#lblInfo4:hover  {
   -fx-text-fill: #4b3b7a; /* dunkleres Violett für besseren Kontrast */
   -fx-font-weight: bold; /* gleichbleibend */
   -fx-font-size: 24px; /* Größe bleibt gleich */
   -fx-effect: dropshadow(gaussian, #4b3b7a, 8, 0.3, 0, 1); /* optional leichter Schatten */
 }
 /* Buttons */
-#btnMode1,
-#btnMode2,
-#btnLeaderboard {
+.button {
   -fx-background-color: #00fff7;
   -fx-text-fill: #0f2027;
   -fx-font-weight: bold;
@@ -61,9 +60,7 @@
   -fx-transition: all 0.3s ease;
 }
 
-#btnMode1:hover,
-#btnMode2:hover,
-#btnLeaderboard:hover {
+.button:hover{
   -fx-background-color: #66fcf1;
 }
 

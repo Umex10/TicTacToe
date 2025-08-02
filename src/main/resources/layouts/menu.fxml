@@ -29,8 +29,14 @@
             <Font size="24.0" />
          </font>
       </Label>
-      <Button fx:id="btnLeaderboard" layoutX="210.0" layoutY="287.0" mnemonicParsing="false" onAction="#switchToLeaderboard" prefHeight="80.0" prefWidth="181.0" text="Leaderboard" />
-      <Label fx:id="lblInfo3" layoutX="365.0" layoutY="288.0" prefHeight="39.0" prefWidth="26.0" text="ⓘ">
+      <Button fx:id="btnLeaderboard" layoutX="75.0" layoutY="287.0" mnemonicParsing="false" onAction="#switchToLeaderboard" prefHeight="80.0" prefWidth="181.0" text="Leaderboard" />
+      <Label fx:id="lblInfo3" layoutX="230.0" layoutY="287.0" prefHeight="39.0" prefWidth="26.0" text="ⓘ">
+         <font>
+            <Font size="24.0" />
+         </font>
+      </Label>
+      <Button fx:id="btnMode3" layoutX="344.0" layoutY="286.0" mnemonicParsing="false" onAction="#switchToMode3" prefHeight="80.0" prefWidth="181.0" text="Thread mode" />
+      <Label fx:id="lblInfo4" layoutX="499.0" layoutY="287.0" prefHeight="39.0" prefWidth="26.0" text="ⓘ">
          <font>
             <Font size="24.0" />
          </font>

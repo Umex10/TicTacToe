@@ -1,9 +1,11 @@
 package at.fhj.msd.util.game.gamestatus;
 
+import java.io.Serializable;
+
 import at.fhj.msd.client.Client;
 import at.fhj.msd.game.dto.Information;
 
-public class StatusCodes {
+public class StatusCodes implements Serializable {
 
     private final Client client;
     private String gameID;
